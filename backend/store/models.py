@@ -6,12 +6,39 @@ from django.db import models
 from django.utils.text import slugify
 
 
+class MediaAsset(models.Model):
+    """Stores optimized WebP product/category images directly in PostgreSQL."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    filename = models.CharField(max_length=255, blank=True)
+    content_type = models.CharField(max_length=80, default="image/webp")
+    data = models.BinaryField()
+    size_bytes = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Media Asset"
+        verbose_name_plural = "Media Assets"
+
+    def __str__(self):
+        kb = round(self.size_bytes / 1024, 1)
+        return f"{self.filename or self.id} ({kb} KB)"
+
+
 class Category(models.Model):
     wp_category_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
     name = models.CharField(max_length=120)
     slug = models.SlugField(max_length=140, unique=True, blank=True)
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to="categories/", null=True, blank=True)
+    image_asset = models.ForeignKey(
+        MediaAsset,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     image_source_url = models.URLField(max_length=500, blank=True)
     display_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
@@ -55,6 +82,13 @@ class Product(models.Model):
     weight = models.CharField(max_length=60, default="250g")
     stock = models.PositiveIntegerField(default=50)
     image = models.ImageField(upload_to="products/", null=True, blank=True)
+    image_asset = models.ForeignKey(
+        MediaAsset,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     image_source_url = models.URLField(max_length=500, blank=True)
     is_best_seller = models.BooleanField(default=False, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)

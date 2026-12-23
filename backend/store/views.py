@@ -5,6 +5,7 @@ import razorpay
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q, Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import filters, status, viewsets
@@ -14,7 +15,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Category, Order, OrderItem, Product, ProductVariant, SavedAddress
+from .models import Category, MediaAsset, Order, OrderItem, Product, ProductVariant, SavedAddress
 from .notifications import build_admin_whatsapp_link, send_order_paid_notifications
 from .permissions import IsAdminOrReadOnly, IsAdminUserStaff
 from .serializers import (
@@ -86,6 +87,23 @@ def _mark_order_paid(order: Order, payment_id: str, signature: str = "") -> Orde
 @permission_classes([AllowAny])
 def health_check(request):
     return Response({"status": "ok", "service": "pta-pickles-backend"})
+
+
+def serve_media_asset(request, asset_id):
+    """Serve compressed WebP images stored in PostgreSQL with aggressive immutable caching."""
+    etag = f'"{asset_id}"'
+    if request.headers.get("If-None-Match") == etag:
+        resp = HttpResponse(status=304)
+        resp["ETag"] = etag
+        resp["Cache-Control"] = "public, max-age=31536000, immutable"
+        return resp
+
+    asset = get_object_or_404(MediaAsset, pk=asset_id)
+    resp = HttpResponse(bytes(asset.data), content_type=asset.content_type)
+    resp["ETag"] = etag
+    resp["Cache-Control"] = "public, max-age=31536000, immutable"
+    resp["Content-Length"] = str(asset.size_bytes or len(bytes(asset.data)))
+    return resp
 
 
 @api_view(["GET", "PATCH"])

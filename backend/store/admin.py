@@ -1,7 +1,27 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Category, CustomerProfile, Order, OrderItem, Product, ProductVariant, SavedAddress
+from .models import (
+    Category,
+    CustomerProfile,
+    MediaAsset,
+    Order,
+    OrderItem,
+    Product,
+    ProductVariant,
+    SavedAddress,
+)
+
+
+@admin.register(MediaAsset)
+class MediaAssetAdmin(admin.ModelAdmin):
+    list_display = ("id", "filename", "content_type", "size_kb", "created_at")
+    readonly_fields = ("id", "filename", "content_type", "size_bytes", "created_at")
+    exclude = ("data",)
+
+    def size_kb(self, obj):
+        return f"{obj.size_bytes / 1024:.1f} KB"
+    size_kb.short_description = "Size"
 
 
 @admin.register(CustomerProfile)
@@ -25,8 +45,9 @@ class CategoryAdmin(admin.ModelAdmin):
     search_fields = ("name", "slug")
 
     def thumbnail(self, obj):
-        if obj.image:
-            return format_html('<img src="{}" style="height:40px;width:40px;object-fit:cover;border-radius:6px;" />', obj.image.url)
+        src = f"/api/media/{obj.image_asset_id}/" if obj.image_asset_id else (obj.image.url if obj.image else "")
+        if src:
+            return format_html('<img src="{}" style="height:40px;width:40px;object-fit:cover;border-radius:6px;" />', src)
         return "-"
     thumbnail.short_description = "Image"
 
@@ -58,8 +79,9 @@ class ProductAdmin(admin.ModelAdmin):
     actions = ["mark_best_seller", "unmark_best_seller"]
 
     def thumbnail(self, obj):
-        if obj.image:
-            return format_html('<img src="{}" style="height:44px;width:44px;object-fit:contain;border-radius:6px;background:#fff;" />', obj.image.url)
+        src = f"/api/media/{obj.image_asset_id}/" if obj.image_asset_id else (obj.image.url if obj.image else "")
+        if src:
+            return format_html('<img src="{}" style="height:44px;width:44px;object-fit:contain;border-radius:6px;background:#fff;" />', src)
         return "-"
     thumbnail.short_description = "Image"
 

@@ -121,6 +121,11 @@ else:
         "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
     }
 
+# Media Storage:
+# - Default (zero external accounts): store admin uploads as compressed WebP in PostgreSQL
+# - Optional: set USE_CLOUDINARY=True to store uploads on Cloudinary instead
+USE_DB_MEDIA = env_bool("USE_DB_MEDIA", not USE_CLOUDINARY)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # CORS & CSRF

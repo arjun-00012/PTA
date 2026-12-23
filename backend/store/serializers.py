@@ -1,9 +1,11 @@
 import json
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from .media_store import optimize_and_store_image
 from .models import (
     Category,
     CustomerProfile,
@@ -13,6 +15,25 @@ from .models import (
     ProductVariant,
     SavedAddress,
 )
+
+
+def _store_db_image(instance_or_none, uploaded_file):
+    """Store upload as WebP in PostgreSQL and clean up replaced MediaAsset."""
+    old_asset = getattr(instance_or_none, "image_asset", None) if instance_or_none else None
+    new_asset = optimize_and_store_image(uploaded_file)
+    if old_asset and old_asset.pk != new_asset.pk:
+        old_asset.delete()
+    return new_asset
+
+
+def _build_image_url(obj, request):
+    if getattr(obj, "image_asset_id", None):
+        url = f"/api/media/{obj.image_asset_id}/"
+        return request.build_absolute_uri(url) if request else url
+    if obj.image:
+        url = obj.image.url
+        return request.build_absolute_uri(url) if request else url
+    return obj.image_source_url or None
 
 User = get_user_model()
 
@@ -124,12 +145,22 @@ class CategorySerializer(serializers.ModelSerializer):
             return obj.active_product_count
         return obj.products.filter(is_active=True).count()
 
+    def create(self, validated_data):
+        uploaded = validated_data.get("image")
+        if uploaded and settings.USE_DB_MEDIA and not settings.USE_CLOUDINARY:
+            validated_data.pop("image", None)
+            validated_data["image_asset"] = _store_db_image(None, uploaded)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        uploaded = validated_data.get("image")
+        if uploaded and settings.USE_DB_MEDIA and not settings.USE_CLOUDINARY:
+            validated_data.pop("image", None)
+            validated_data["image_asset"] = _store_db_image(instance, uploaded)
+        return super().update(instance, validated_data)
+
     def get_image_url(self, obj):
-        request = self.context.get("request")
-        if obj.image:
-            url = obj.image.url
-            return request.build_absolute_uri(url) if request else url
-        return obj.image_source_url or None
+        return _build_image_url(obj, self.context.get("request"))
 
 
 class ProductVariantSerializer(serializers.ModelSerializer):
@@ -191,11 +222,7 @@ class ProductSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_at", "updated_at"]
 
     def get_image_url(self, obj):
-        request = self.context.get("request")
-        if obj.image:
-            url = obj.image.url
-            return request.build_absolute_uri(url) if request else url
-        return obj.image_source_url or None
+        return _build_image_url(obj, self.context.get("request"))
 
     def get_min_price(self, obj):
         active_variants = [v.price for v in obj.variants.all() if v.is_active]
@@ -256,12 +283,20 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         variants_json = validated_data.pop("variants_json", None)
+        uploaded = validated_data.get("image")
+        if uploaded and settings.USE_DB_MEDIA and not settings.USE_CLOUDINARY:
+            validated_data.pop("image", None)
+            validated_data["image_asset"] = _store_db_image(None, uploaded)
         product = super().create(validated_data)
         self._sync_variants(product, variants_json)
         return product
 
     def update(self, instance, validated_data):
         variants_json = validated_data.pop("variants_json", None)
+        uploaded = validated_data.get("image")
+        if uploaded and settings.USE_DB_MEDIA and not settings.USE_CLOUDINARY:
+            validated_data.pop("image", None)
+            validated_data["image_asset"] = _store_db_image(instance, uploaded)
         product = super().update(instance, validated_data)
         self._sync_variants(product, variants_json)
         return product

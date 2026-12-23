@@ -358,3 +358,46 @@ class StoreAPITests(TestCase):
         self.assertEqual(my_resp.status_code, 200)
         self.assertEqual(my_resp.json()[0]["courier_name"], "DTDC")
         self.assertEqual(my_resp.json()[0]["tracking_number"], "DTDC123456")
+
+    def test_db_media_asset_webp_upload_and_caching(self):
+        from io import BytesIO
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        from .models import MediaAsset
+
+        buf = BytesIO()
+        Image.new("RGB", (1800, 1200), color=(211, 32, 39)).save(buf, format="PNG")
+        upload = SimpleUploadedFile("big-jar.png", buf.getvalue(), content_type="image/png")
+
+        tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tok.json()['access']}")
+
+        resp = self.client.patch(
+            f"/api/products/{self.mango.id}/",
+            {"image": upload},
+            format="multipart",
+        )
+        self.assertEqual(resp.status_code, 200)
+        image_url = resp.json()["image_url"]
+        self.assertIn("/api/media/", image_url)
+
+        asset = MediaAsset.objects.first()
+        self.assertIsNotNone(asset)
+        self.assertEqual(asset.content_type, "image/webp")
+        # Resized to <= 1200px wide
+        with Image.open(BytesIO(bytes(asset.data))) as out_img:
+            self.assertLessEqual(max(out_img.size), 1200)
+
+        # Served with immutable caching + ETag 304
+        img_resp = self.client.get(f"/api/media/{asset.id}/")
+        self.assertEqual(img_resp.status_code, 200)
+        self.assertEqual(img_resp["Content-Type"], "image/webp")
+        self.assertIn("immutable", img_resp["Cache-Control"])
+        etag = img_resp["ETag"]
+
+        cached_resp = self.client.get(f"/api/media/{asset.id}/", HTTP_IF_NONE_MATCH=etag)
+        self.assertEqual(cached_resp.status_code, 304)

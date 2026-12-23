@@ -14,6 +14,7 @@ from .views import (
     my_orders,
     razorpay_webhook,
     register_user,
+    serve_media_asset,
     verify_razorpay_payment,
 )
 
@@ -25,6 +26,7 @@ router.register(r"addresses", SavedAddressViewSet, basename="address")
 
 urlpatterns = [
     path("health/", health_check, name="health_check"),
+    path("media/<uuid:asset_id>/", serve_media_asset, name="serve_media_asset"),
     path("auth/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/register/", register_user, name="auth_register"),
