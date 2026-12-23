@@ -77,12 +77,16 @@ TEMPLATES = [
 WSGI_APPLICATION = "pta_backend.wsgi.application"
 ASGI_APPLICATION = "pta_backend.asgi.application"
 
-# Database: reads DATABASE_URL (PostgreSQL recommended for production).
+# Database: reads DATABASE_URL (Neon / PostgreSQL recommended for production).
 # Falls back to local SQLite if DATABASE_URL is not provided.
+_db_url = os.getenv("DATABASE_URL", "")
+_is_neon = "neon.tech" in _db_url.lower()
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
+        conn_max_age=0 if _is_neon else 600,
+        conn_health_checks=True,
+        ssl_require=_is_neon,
     )
 }
 

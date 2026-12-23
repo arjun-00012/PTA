@@ -1,9 +1,3 @@
-databases:
-  - name: pta-pickles-db
-    databaseName: pta_pickles
-    user: pta_pickles
-    plan: free
-
 services:
   - type: web
     name: pta-pickles-backend
@@ -19,10 +13,9 @@ services:
         value: "False"
       - key: DJANGO_SECRET_KEY
         generateValue: true
+      # Set your Neon PostgreSQL connection string (?sslmode=require) in Render Environment
       - key: DATABASE_URL
-        fromDatabase:
-          name: pta-pickles-db
-          property: connectionString
+        sync: false
       - key: FRONTEND_URL
         sync: false
       - key: CORS_ALLOWED_ORIGINS
