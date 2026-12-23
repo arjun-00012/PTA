@@ -1,0 +1,422 @@
+from decimal import Decimal
+
+import razorpay
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Count, Q, Sum
+from django.shortcuts import get_object_or_404
+from rest_framework import filters, status, viewsets
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from .models import Category, Order, OrderItem, Product, ProductVariant, SavedAddress
+from .permissions import IsAdminOrReadOnly, IsAdminUserStaff
+from .serializers import (
+    CategorySerializer,
+    CreateRazorpayOrderSerializer,
+    OrderSerializer,
+    ProductSerializer,
+    RegisterSerializer,
+    SavedAddressSerializer,
+    UserSerializer,
+    VerifyRazorpayPaymentSerializer,
+)
+
+
+def _razorpay_keys_configured() -> bool:
+    key_id = (settings.RAZORPAY_KEY_ID or "").strip()
+    key_secret = (settings.RAZORPAY_KEY_SECRET or "").strip()
+    if not key_id or not key_secret:
+        return False
+    if "placeholder" in key_id.lower() or "replace_with" in key_secret.lower():
+        return False
+    return True
+
+
+def _get_razorpay_client() -> razorpay.Client:
+    return razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
+
+
+@api_view(["GET", "PATCH"])
+@permission_classes([IsAuthenticated])
+def auth_me(request):
+    if request.method == "PATCH":
+        serializer = UserSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+    return Response(UserSerializer(request.user).data)
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def my_orders(request):
+    orders = Order.objects.filter(user=request.user).prefetch_related("items")
+    return Response(OrderSerializer(orders, many=True).data)
+
+
+class SavedAddressViewSet(viewsets.ModelViewSet):
+    serializer_class = SavedAddressSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return SavedAddress.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+    def perform_destroy(self, instance):
+        was_primary = instance.is_primary
+        user = instance.user
+        instance.delete()
+        if was_primary:
+            next_addr = SavedAddress.objects.filter(user=user).order_by("-updated_at").first()
+            if next_addr:
+                next_addr.is_primary = True
+                next_addr.save(update_fields=["is_primary"])
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def register_user(request):
+    serializer = RegisterSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    user = serializer.save()
+    refresh = RefreshToken.for_user(user)
+    return Response(
+        {
+            "user": UserSerializer(user).data,
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUserStaff])
+def admin_stats(request):
+    paid_orders = Order.objects.filter(payment_status="paid")
+    revenue = paid_orders.aggregate(total=Sum("total_amount"))["total"] or Decimal("0.00")
+    return Response(
+        {
+            "total_categories": Category.objects.count(),
+            "total_products": Product.objects.count(),
+            "best_sellers_count": Product.objects.filter(is_best_seller=True).count(),
+            "low_stock_count": Product.objects.filter(stock__lte=10).count(),
+            "total_orders": Order.objects.count(),
+            "paid_orders": paid_orders.count(),
+            "pending_orders": Order.objects.filter(order_status="pending").count(),
+            "total_revenue": str(revenue),
+            "razorpay_configured": _razorpay_keys_configured(),
+        }
+    )
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    serializer_class = CategorySerializer
+    permission_classes = [IsAdminOrReadOnly]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["name", "slug", "description"]
+    ordering_fields = ["display_order", "name", "created_at"]
+
+    def get_queryset(self):
+        qs = Category.objects.annotate(
+            active_product_count=Count("products", filter=Q(products__is_active=True))
+        ).order_by("display_order", "name")
+        include_inactive = self.request.query_params.get("include_inactive") == "true"
+        is_staff = bool(
+            self.request.user and self.request.user.is_authenticated and self.request.user.is_staff
+        )
+        if not (include_inactive and is_staff) and self.action == "list":
+            qs = qs.filter(is_active=True)
+        return qs
+
+
+class ProductViewSet(viewsets.ModelViewSet):
+    serializer_class = ProductSerializer
+    permission_classes = [IsAdminOrReadOnly]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["name", "slug", "short_description", "description", "ingredients"]
+    ordering_fields = ["price", "name", "created_at", "stock"]
+
+    def get_queryset(self):
+        qs = Product.objects.select_related("category").prefetch_related("variants")
+        params = self.request.query_params
+        is_staff = bool(
+            self.request.user and self.request.user.is_authenticated and self.request.user.is_staff
+        )
+        include_inactive = params.get("include_inactive") == "true"
+        if not (include_inactive and is_staff) and self.action in ("list", "by_slug"):
+            qs = qs.filter(is_active=True)
+
+        category_param = params.get("category")
+        if category_param:
+            if category_param.isdigit():
+                qs = qs.filter(category_id=int(category_param))
+            else:
+                qs = qs.filter(category__slug=category_param)
+
+        best_seller_param = params.get("best_seller")
+        if best_seller_param is not None:
+            if best_seller_param.lower() in ("true", "1", "yes"):
+                qs = qs.filter(is_best_seller=True)
+            elif best_seller_param.lower() in ("false", "0", "no"):
+                qs = qs.filter(is_best_seller=False)
+
+        return qs
+
+    @action(detail=False, methods=["get"], url_path=r"by-slug/(?P<slug>[-\w]+)")
+    def by_slug(self, request, slug=None):
+        product = get_object_or_404(self.get_queryset(), slug=slug)
+        return Response(self.get_serializer(product).data)
+
+
+class OrderViewSet(viewsets.ModelViewSet):
+    serializer_class = OrderSerializer
+    permission_classes = [IsAdminUserStaff]
+    http_method_names = ["get", "patch", "head", "options"]
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = [
+        "order_number",
+        "customer_name",
+        "customer_email",
+        "customer_phone",
+        "razorpay_order_id",
+        "razorpay_payment_id",
+    ]
+    ordering_fields = ["created_at", "total_amount", "order_status"]
+
+    def get_queryset(self):
+        qs = Order.objects.prefetch_related("items")
+        status_param = self.request.query_params.get("order_status")
+        payment_param = self.request.query_params.get("payment_status")
+        if status_param:
+            qs = qs.filter(order_status=status_param)
+        if payment_param:
+            qs = qs.filter(payment_status=payment_param)
+        return qs
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def create_razorpay_order(request):
+    serializer = CreateRazorpayOrderSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+
+    with transaction.atomic():
+        subtotal = Decimal("0.00")
+        prepared_items = []
+
+        for entry in data["items"]:
+            product = get_object_or_404(
+                Product, pk=entry["product_id"], is_active=True
+            )
+            variant = None
+            unit_price = product.price
+            weight = product.weight
+
+            if entry.get("variant_id"):
+                variant = get_object_or_404(
+                    ProductVariant,
+                    pk=entry["variant_id"],
+                    product=product,
+                    is_active=True,
+                )
+                unit_price = variant.price
+                weight = variant.label
+                available_stock = variant.stock
+            else:
+                available_stock = product.stock
+
+            qty = entry["quantity"]
+            if available_stock < qty:
+                return Response(
+                    {
+                        "detail": (
+                            f"Only {available_stock} unit(s) left for "
+                            f"{product.name} ({weight})."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            line_total = unit_price * qty
+            subtotal += line_total
+            prepared_items.append(
+                {
+                    "product": product,
+                    "variant": variant,
+                    "product_name": product.name,
+                    "weight": weight,
+                    "unit_price": unit_price,
+                    "quantity": qty,
+                    "line_total": line_total,
+                }
+            )
+
+        shipping_fee = (
+            Decimal("0.00")
+            if subtotal >= Decimal(settings.FREE_SHIPPING_THRESHOLD)
+            else Decimal(settings.FLAT_SHIPPING_FEE)
+        )
+        total_amount = subtotal + shipping_fee
+
+        order = Order.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            customer_name=data["customer_name"],
+            customer_email=data["customer_email"],
+            customer_phone=data["customer_phone"],
+            address_line1=data["address_line1"],
+            address_line2=data.get("address_line2", ""),
+            city=data["city"],
+            state=data.get("state", "Kerala"),
+            pincode=data["pincode"],
+            notes=data.get("notes", ""),
+            subtotal=subtotal,
+            shipping_fee=shipping_fee,
+            total_amount=total_amount,
+            currency="INR",
+            order_status="pending",
+            payment_status="pending",
+        )
+        OrderItem.objects.bulk_create(
+            [OrderItem(order=order, **item) for item in prepared_items]
+        )
+
+    if not _razorpay_keys_configured():
+        return Response(
+            {
+                "order_id": order.id,
+                "order_number": order.order_number,
+                "amount": int(total_amount * 100),
+                "currency": "INR",
+                "razorpay_configured": False,
+                "detail": (
+                    "Order saved, but Razorpay keys are not yet configured. "
+                    "Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend/.env "
+                    "and VITE_RAZORPAY_KEY_ID in frontend/.env to accept live payments."
+                ),
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    try:
+        client = _get_razorpay_client()
+        rzp_order = client.order.create(
+            {
+                "amount": int(total_amount * 100),  # paise
+                "currency": "INR",
+                "receipt": order.order_number,
+                "notes": {
+                    "order_number": order.order_number,
+                    "customer_name": order.customer_name,
+                    "customer_phone": order.customer_phone,
+                },
+            }
+        )
+    except Exception as exc:
+        order.payment_status = "failed"
+        order.save(update_fields=["payment_status"])
+        return Response(
+            {"detail": f"Unable to initialize Razorpay order: {exc}"},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    order.razorpay_order_id = rzp_order["id"]
+    order.payment_status = "created"
+    order.save(update_fields=["razorpay_order_id", "payment_status"])
+
+    return Response(
+        {
+            "order_id": order.id,
+            "order_number": order.order_number,
+            "razorpay_order_id": rzp_order["id"],
+            "razorpay_key_id": settings.RAZORPAY_KEY_ID,
+            "amount": rzp_order["amount"],
+            "currency": rzp_order["currency"],
+            "subtotal": str(subtotal),
+            "shipping_fee": str(shipping_fee),
+            "total_amount": str(total_amount),
+            "razorpay_configured": True,
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def verify_razorpay_payment(request):
+    serializer = VerifyRazorpayPaymentSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+
+    order = get_object_or_404(Order, pk=data["order_id"])
+
+    if order.razorpay_order_id != data["razorpay_order_id"]:
+        return Response(
+            {"detail": "Razorpay order ID does not match this order."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not _razorpay_keys_configured():
+        return Response(
+            {"detail": "Razorpay credentials are not configured on the server."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    client = _get_razorpay_client()
+    try:
+        client.utility.verify_payment_signature(
+            {
+                "razorpay_order_id": data["razorpay_order_id"],
+                "razorpay_payment_id": data["razorpay_payment_id"],
+                "razorpay_signature": data["razorpay_signature"],
+            }
+        )
+    except razorpay.errors.SignatureVerificationError:
+        order.payment_status = "failed"
+        order.razorpay_payment_id = data["razorpay_payment_id"]
+        order.save(update_fields=["payment_status", "razorpay_payment_id"])
+        return Response(
+            {"detail": "Payment signature verification failed."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    with transaction.atomic():
+        if order.payment_status != "paid":
+            order.payment_status = "paid"
+            order.order_status = "confirmed"
+            order.razorpay_payment_id = data["razorpay_payment_id"]
+            order.razorpay_signature = data["razorpay_signature"]
+            order.save(
+                update_fields=[
+                    "payment_status",
+                    "order_status",
+                    "razorpay_payment_id",
+                    "razorpay_signature",
+                    "updated_at",
+                ]
+            )
+            # Decrement stock safely
+            for item in order.items.select_related("product", "variant"):
+                if item.variant:
+                    item.variant.stock = max(0, item.variant.stock - item.quantity)
+                    item.variant.save(update_fields=["stock"])
+                if item.product:
+                    item.product.stock = max(0, item.product.stock - item.quantity)
+                    item.product.save(update_fields=["stock"])
+
+    return Response(
+        {
+            "verified": True,
+            "message": "Payment verified and order confirmed.",
+            "order": OrderSerializer(order).data,
+        }
+    )

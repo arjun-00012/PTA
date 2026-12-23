@@ -1,0 +1,113 @@
+:root {
+  /* Primary — Brand Red (from "PTA" & "FOOD PRODUCTS" ribbon) */
+  --color-pta-red: #d32027;
+  --color-pta-red-dark: #a8161c;
+  --color-pta-red-soft: #fdecec;
+
+  /* Secondary — Golden Yellow (from crown/splash accent) */
+  --color-pta-yellow: #f4c400;
+  --color-pta-yellow-dark: #d4a900;
+  --color-pta-yellow-soft: #fff9db;
+
+  /* Tertiary — Fresh Green (from double shield border) */
+  --color-pta-green: #2e8b31;
+  --color-pta-green-lime: #7cb342;
+  --color-pta-green-soft: #edf7ed;
+
+  /* Optional Navy Accent (from "PURE & TASTY") */
+  --color-pta-navy: #1d3557;
+  --color-pta-navy-dark: #142640;
+
+  /* Neutrals */
+  --color-canvas: #ffffff;
+  --color-canvas-warm: #fafaf7;
+  --color-ink: #1f2937;
+  --color-ink-muted: #4b5563;
+  --color-border: #e5e7eb;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  body {
+    font-size: 1rem;
+    line-height: 1.6;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Fraunces', Georgia, serif;
+  }
+}
+
+/* Authentic Indian Vegetarian Mark */
+.veg-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--color-pta-green);
+  border-radius: 3px;
+  background-color: #ffffff;
+  flex-shrink: 0;
+}
+.veg-mark::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--color-pta-green);
+}
+
+/* Subtle warm surface accent */
+.warm-dot-bg {
+  background-image: radial-gradient(rgba(29, 53, 87, 0.045) 0.75px, transparent 0.75px);
+  background-size: 18px 18px;
+}
+
+/* Smooth infinite leftward trust marquee — pauses on hover */
+@keyframes pta-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.pta-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: pta-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.pta-marquee-container:hover .pta-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Custom thin scrollbars for cart and modals */
+.nice-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.nice-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(31, 41, 55, 0.25);
+  border-radius: 9999px;
+}
+.nice-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}

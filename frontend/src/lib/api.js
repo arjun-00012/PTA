@@ -1,0 +1,180 @@
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+export const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID || '';
+export const FREE_SHIPPING_THRESHOLD = Number(import.meta.env.VITE_FREE_SHIPPING_THRESHOLD || 499);
+export const FLAT_SHIPPING_FEE = Number(import.meta.env.VITE_FLAT_SHIPPING_FEE || 50);
+
+const ACCESS_TOKEN_KEY = 'pta_access_token';
+const REFRESH_TOKEN_KEY = 'pta_refresh_token';
+
+export function getAccessToken() {
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function getRefreshToken() {
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function setTokens({ access, refresh }) {
+  if (access) localStorage.setItem(ACCESS_TOKEN_KEY, access);
+  if (refresh) localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+}
+
+export function clearTokens() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+export function resolveMediaUrl(url) {
+  if (!url) return '/images/pta-hero.webp';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url;
+  }
+  return `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+export function formatINR(value) {
+  const num = Number(value || 0);
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: num % 1 === 0 ? 0 : 2,
+  }).format(num);
+}
+
+export function formatProductPrice(product) {
+  const min = Number(product.min_price ?? product.price ?? 0);
+  const max = product.display_max_price ?? product.max_price;
+  if (max && Number(max) > min) {
+    return `${formatINR(min)} – ${formatINR(max)}`;
+  }
+  return formatINR(min);
+}
+
+async function refreshAccessToken() {
+  const refresh = getRefreshToken();
+  if (!refresh) return null;
+  const resp = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh }),
+  });
+  if (!resp.ok) {
+    clearTokens();
+    return null;
+  }
+  const data = await resp.json();
+  setTokens(data);
+  return data.access;
+}
+
+export async function apiRequest(path, options = {}) {
+  const { auth = false, body, headers = {}, ...rest } = options;
+  const isFormData = body instanceof FormData;
+  const buildHeaders = (token) => {
+    const h = { ...headers };
+    if (!isFormData && !h['Content-Type']) {
+      h['Content-Type'] = 'application/json';
+    }
+    if (token) {
+      h.Authorization = `Bearer ${token}`;
+    }
+    return h;
+  };
+
+  let token = auth ? getAccessToken() : null;
+  let resp = await fetch(`${API_BASE_URL}${path}`, {
+    ...rest,
+    headers: buildHeaders(token),
+    body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  if (auth && resp.status === 401 && getRefreshToken()) {
+    token = await refreshAccessToken();
+    if (token) {
+      resp = await fetch(`${API_BASE_URL}${path}`, {
+        ...rest,
+        headers: buildHeaders(token),
+        body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    }
+  }
+
+  const contentType = resp.headers.get('content-type') || '';
+  const data = contentType.includes('application/json') ? await resp.json() : null;
+
+  if (!resp.ok) {
+    const err = new Error(
+      data?.detail ||
+        (data && typeof data === 'object' ? Object.values(data).flat().join(' ') : '') ||
+        `Request failed (${resp.status})`
+    );
+    err.status = resp.status;
+    err.data = data;
+    throw err;
+  }
+  return data;
+}
+
+export const api = {
+  // Public catalog
+  getCategories: (params = '') => apiRequest(`/api/categories/${params ? `?${params}` : ''}`),
+  getProducts: (params = '') => apiRequest(`/api/products/${params ? `?${params}` : ''}`),
+  getProductBySlug: (slug) => apiRequest(`/api/products/by-slug/${slug}/`),
+
+  // Auth
+  login: async (username, password) => {
+    const data = await apiRequest('/api/auth/token/', {
+      method: 'POST',
+      body: { username, password },
+    });
+    setTokens(data);
+    return data;
+  },
+  register: async (payload) => {
+    const data = await apiRequest('/api/auth/register/', {
+      method: 'POST',
+      body: payload,
+    });
+    setTokens({ access: data.access, refresh: data.refresh });
+    return data;
+  },
+  getMe: () => apiRequest('/api/auth/me/', { auth: true }),
+  updateMe: (payload) => apiRequest('/api/auth/me/', { method: 'PATCH', body: payload, auth: true }),
+
+  // Customer saved addresses & personal orders
+  getAddresses: () => apiRequest('/api/addresses/', { auth: true }),
+  createAddress: (payload) =>
+    apiRequest('/api/addresses/', { method: 'POST', body: payload, auth: true }),
+  updateAddress: (id, payload) =>
+    apiRequest(`/api/addresses/${id}/`, { method: 'PATCH', body: payload, auth: true }),
+  deleteAddress: (id) =>
+    apiRequest(`/api/addresses/${id}/`, { method: 'DELETE', auth: true }),
+  getMyOrders: () => apiRequest('/api/orders/my/', { auth: true }),
+
+  // Admin stats & CRUD
+  getAdminStats: () => apiRequest('/api/admin/stats/', { auth: true }),
+  createCategory: (formData) =>
+    apiRequest('/api/categories/', { method: 'POST', body: formData, auth: true }),
+  updateCategory: (id, formData) =>
+    apiRequest(`/api/categories/${id}/`, { method: 'PATCH', body: formData, auth: true }),
+  deleteCategory: (id) =>
+    apiRequest(`/api/categories/${id}/`, { method: 'DELETE', auth: true }),
+
+  createProduct: (formData) =>
+    apiRequest('/api/products/', { method: 'POST', body: formData, auth: true }),
+  updateProduct: (id, payload) =>
+    apiRequest(`/api/products/${id}/`, { method: 'PATCH', body: payload, auth: true }),
+  deleteProduct: (id) =>
+    apiRequest(`/api/products/${id}/`, { method: 'DELETE', auth: true }),
+
+  getOrders: (params = '') =>
+    apiRequest(`/api/orders/${params ? `?${params}` : ''}`, { auth: true }),
+  updateOrder: (id, payload) =>
+    apiRequest(`/api/orders/${id}/`, { method: 'PATCH', body: payload, auth: true }),
+
+  // Razorpay payments
+  createRazorpayOrder: (payload) =>
+    apiRequest('/api/payments/create-order/', { method: 'POST', body: payload }),
+  verifyRazorpayPayment: (payload) =>
+    apiRequest('/api/payments/verify/', { method: 'POST', body: payload }),
+};

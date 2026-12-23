@@ -1,0 +1,97 @@
+from django.contrib import admin
+from django.utils.html import format_html
+
+from .models import Category, CustomerProfile, Order, OrderItem, Product, ProductVariant, SavedAddress
+
+
+@admin.register(CustomerProfile)
+class CustomerProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "phone", "updated_at")
+    search_fields = ("user__username", "user__email", "phone")
+
+
+@admin.register(SavedAddress)
+class SavedAddressAdmin(admin.ModelAdmin):
+    list_display = ("user", "label", "full_name", "phone", "city", "state", "pincode", "is_primary")
+    list_filter = ("label", "is_primary", "state")
+    search_fields = ("user__username", "full_name", "phone", "address_line1", "city", "pincode")
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ("thumbnail", "name", "slug", "display_order", "is_active", "wp_category_id")
+    list_editable = ("display_order", "is_active")
+    prepopulated_fields = {"slug": ("name",)}
+    search_fields = ("name", "slug")
+
+    def thumbnail(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" style="height:40px;width:40px;object-fit:cover;border-radius:6px;" />', obj.image.url)
+        return "-"
+    thumbnail.short_description = "Image"
+
+
+class ProductVariantInline(admin.TabularInline):
+    model = ProductVariant
+    extra = 1
+    fields = ("label", "price", "compare_at_price", "sku", "stock", "is_default", "is_active", "sort_order")
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = (
+        "thumbnail",
+        "name",
+        "category",
+        "price",
+        "weight",
+        "stock",
+        "is_best_seller",
+        "is_active",
+        "wp_product_id",
+    )
+    list_editable = ("price", "stock", "is_best_seller", "is_active")
+    list_filter = ("category", "is_best_seller", "is_active")
+    search_fields = ("name", "slug", "description", "wp_product_id")
+    prepopulated_fields = {"slug": ("name",)}
+    inlines = [ProductVariantInline]
+    actions = ["mark_best_seller", "unmark_best_seller"]
+
+    def thumbnail(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" style="height:44px;width:44px;object-fit:contain;border-radius:6px;background:#fff;" />', obj.image.url)
+        return "-"
+    thumbnail.short_description = "Image"
+
+    @admin.action(description="Mark selected products as Most Selling")
+    def mark_best_seller(self, request, queryset):
+        queryset.update(is_best_seller=True)
+
+    @admin.action(description="Remove selected products from Most Selling")
+    def unmark_best_seller(self, request, queryset):
+        queryset.update(is_best_seller=False)
+
+
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 0
+    readonly_fields = ("product", "variant", "product_name", "weight", "unit_price", "quantity", "line_total")
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "order_number",
+        "customer_name",
+        "customer_phone",
+        "total_amount",
+        "payment_status",
+        "order_status",
+        "razorpay_order_id",
+        "created_at",
+    )
+    list_filter = ("order_status", "payment_status", "state")
+    list_editable = ("order_status",)
+    search_fields = ("order_number", "customer_name", "customer_email", "customer_phone", "razorpay_order_id", "razorpay_payment_id")
+    readonly_fields = ("order_number", "subtotal", "shipping_fee", "total_amount", "razorpay_order_id", "razorpay_payment_id", "razorpay_signature", "created_at", "updated_at")
+    inlines = [OrderItemInline]

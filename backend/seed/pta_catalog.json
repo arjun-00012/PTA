@@ -1,0 +1,157 @@
+{
+  "source": "https://ptapickles.com",
+  "exported_note": "Extracted from ptapickles.com public /wp-json/wp/v2/product, /wp-json/wp/v2/product_cat, /wp-json/wp/v2/media, and homepage product cards. Exact price ranges match the live homepage. Individual weight tiers can be fine-tuned in the Admin Dashboard or Django Admin once WooCommerce Store API exits Coming Soon mode.",
+  "categories": [
+    {
+      "wp_category_id": 25,
+      "name": "Pickles",
+      "slug": "pickles",
+      "description": "Authentic handcrafted Kerala pickles prepared using fresh ingredients, carefully selected spices, and traditional Malabar recipes.",
+      "local_image": "categories/cat-pickles.jpg",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/Mango.webp",
+      "display_order": 1,
+      "is_active": true
+    },
+    {
+      "wp_category_id": 1001,
+      "name": "Dates & Fusion",
+      "slug": "dates-fusion",
+      "description": "Sweet, tangy, and spicy Malabar fusion pickles crafted with rich dates, fresh lemon, and gingelly oil.",
+      "local_image": "categories/cat-dates-fusion.jpg",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/Lemon.webp",
+      "display_order": 2,
+      "is_active": true
+    },
+    {
+      "wp_category_id": 1002,
+      "name": "Garlic Specials",
+      "slug": "garlic-specials",
+      "description": "Bold, aromatic garlic pickle crafted with fresh garlic cloves and traditional Calicut spices.",
+      "local_image": "categories/cat-garlic-specials.jpg",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/Garlic.webp",
+      "display_order": 3,
+      "is_active": true
+    },
+    {
+      "wp_category_id": 26,
+      "name": "Juice",
+      "slug": "juice",
+      "description": "Refreshing natural drinks and traditional beverages (coming soon from PTA Food Products).",
+      "local_image": "",
+      "image_source_url": "",
+      "display_order": 4,
+      "is_active": false
+    }
+  ],
+  "products": [
+    {
+      "wp_product_id": 8940,
+      "name": "Dates Pickle",
+      "slug": "dates-pickle",
+      "category_slug": "dates-fusion",
+      "short_description": "Sweet & spicy Kerala dates pickle crafted with garlic, ginger, red chilly powder, and gingelly oil. Perfect with biriyani, chapati, rice, and snacks.",
+      "description": "PTA Dates Pickle combines the natural sweetness of dates with spicy Kerala flavors to create a delicious and unique pickle. Prepared with garlic, ginger, red chilly powder, and gingelly oil, this pickle delivers a rich taste experience. Perfect with biriyani, chapati, rice, and snacks.",
+      "ingredients": "Dates, Red Chilly Powder, Sugar, Garlic, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Ginger, Synthetic Vinegar, Mustard Powder",
+      "price": "45.00",
+      "max_price": "190.00",
+      "weight": "100g",
+      "stock": 60,
+      "local_image": "products/dates-pickle.webp",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/Garlic-Pickle-1.webp",
+      "is_best_seller": true,
+      "is_active": true,
+      "variants": [
+        { "label": "100g", "price": "45.00", "compare_at_price": "55.00", "sku": "PTA-DATES-100", "stock": 60, "is_default": true },
+        { "label": "250g", "price": "100.00", "compare_at_price": "120.00", "sku": "PTA-DATES-250", "stock": 45, "is_default": false },
+        { "label": "500g", "price": "190.00", "compare_at_price": "220.00", "sku": "PTA-DATES-500", "stock": 30, "is_default": false }
+      ]
+    },
+    {
+      "wp_product_id": 8929,
+      "name": "Garlic Pickle",
+      "slug": "garlic-pickle",
+      "category_slug": "garlic-specials",
+      "short_description": "Rich garlic pickle blended with aromatic Kerala spices for a bold and delicious homemade taste. Ideal for rice, dosa, and chapati.",
+      "description": "PTA Garlic Pickle is crafted using fresh garlic cloves blended with red chilly powder, mustard powder, turmeric, and gingelly oil. Its bold flavor and spicy aroma make it an excellent side dish for rice, dosa, and Kerala meals. Prepared hygienically to ensure freshness and authentic taste.",
+      "ingredients": "Garlic, Common Salt, Red Chilly Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Synthetic Vinegar, Mustard Powder",
+      "price": "50.00",
+      "max_price": "150.00",
+      "weight": "100g",
+      "stock": 55,
+      "local_image": "products/garlic-pickle.webp",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/Garlic-Pickle.webp",
+      "is_best_seller": true,
+      "is_active": true,
+      "variants": [
+        { "label": "100g", "price": "50.00", "compare_at_price": "60.00", "sku": "PTA-GARLIC-100", "stock": 55, "is_default": true },
+        { "label": "200g", "price": "90.00", "compare_at_price": "110.00", "sku": "PTA-GARLIC-200", "stock": 40, "is_default": false },
+        { "label": "400g", "price": "150.00", "compare_at_price": "180.00", "sku": "PTA-GARLIC-400", "stock": 35, "is_default": false }
+      ]
+    },
+    {
+      "wp_product_id": 8991,
+      "name": "Lemon Dates Pickle",
+      "slug": "lemon-dates-pickle",
+      "category_slug": "dates-fusion",
+      "short_description": "Refreshing tanginess of lemon balanced with the natural sweetness of dates and aromatic spices. Perfect with biriyani, rice, and chapati.",
+      "description": "PTA Lemon Dates Pickle combines the refreshing tanginess of lemon with the sweetness of dates and aromatic spices. Prepared using ginger, mustard powder, turmeric, and gingelly oil, this pickle offers a balanced and flavorful experience. Perfect as a side dish for biriyani, rice, and chapati.",
+      "ingredients": "Lemon, Dates, Sugar, Ginger, Common Salt, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Synthetic Vinegar, Mustard Powder",
+      "price": "50.00",
+      "max_price": "150.00",
+      "weight": "100g",
+      "stock": 50,
+      "local_image": "products/lemon-dates-pickle.webp",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/PTA-Pickle-Lemon-Dates-Pickle.webp",
+      "is_best_seller": true,
+      "is_active": true,
+      "variants": [
+        { "label": "100g", "price": "50.00", "compare_at_price": "60.00", "sku": "PTA-LDATES-100", "stock": 50, "is_default": true },
+        { "label": "200g", "price": "90.00", "compare_at_price": "110.00", "sku": "PTA-LDATES-200", "stock": 40, "is_default": false },
+        { "label": "400g", "price": "150.00", "compare_at_price": "180.00", "sku": "PTA-LDATES-400", "stock": 30, "is_default": false }
+      ]
+    },
+    {
+      "wp_product_id": 157,
+      "name": "Lemon Pickle",
+      "slug": "lemon-pickle",
+      "category_slug": "pickles",
+      "short_description": "Tangy and flavorful lemon pickle prepared using fresh lemons and rich traditional Kerala seasoning.",
+      "description": "PTA Lemon Pickle is made using fresh lemons blended with red chilly powder, mustard powder, turmeric, and gingelly oil. The pickle delivers a strong tangy flavor with a spicy Kerala touch. Ideal with rice, curd rice, dosa, and chapati.",
+      "ingredients": "Cut Lemon, Common Salt, Red Chilly Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Synthetic Vinegar, Mustard Powder",
+      "price": "45.00",
+      "max_price": "75.00",
+      "weight": "150g",
+      "stock": 80,
+      "local_image": "products/lemon-pickle.png",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/PTA-Pickle-Lemon-Pickle-1.png",
+      "is_best_seller": true,
+      "is_active": true,
+      "variants": [
+        { "label": "150g", "price": "45.00", "compare_at_price": "55.00", "sku": "PTA-LEMON-150", "stock": 80, "is_default": true },
+        { "label": "300g", "price": "75.00", "compare_at_price": "90.00", "sku": "PTA-LEMON-300", "stock": 60, "is_default": false }
+      ]
+    },
+    {
+      "wp_product_id": 8919,
+      "name": "Mango Pickle",
+      "slug": "mango-pickle",
+      "category_slug": "pickles",
+      "short_description": "Traditional spicy mango pickle made with authentic Kerala flavors and homemade spices.",
+      "description": "PTA Mango Pickle is made using carefully selected raw mangoes blended with red chilly powder, mustard powder, turmeric, and gingelly oil. The authentic Kerala taste and spicy flavor make it a favorite side dish for rice and traditional meals. Prepared hygienically to maintain freshness and quality.",
+      "ingredients": "Cut Mango, Common Salt, Red Chilly Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Synthetic Vinegar, Mustard Powder",
+      "price": "45.00",
+      "max_price": "150.00",
+      "weight": "150g",
+      "stock": 75,
+      "local_image": "products/mango-pickle.webp",
+      "image_source_url": "https://ptapickles.com/wp-content/uploads/2026/05/Mango-Pickle-PTA-Pickle.webp",
+      "is_best_seller": false,
+      "is_active": true,
+      "variants": [
+        { "label": "150g", "price": "45.00", "compare_at_price": "55.00", "sku": "PTA-MANGO-150", "stock": 75, "is_default": true },
+        { "label": "300g", "price": "85.00", "compare_at_price": "100.00", "sku": "PTA-MANGO-300", "stock": 55, "is_default": false },
+        { "label": "500g", "price": "150.00", "compare_at_price": "175.00", "sku": "PTA-MANGO-500", "stock": 40, "is_default": false }
+      ]
+    }
+  ]
+}
