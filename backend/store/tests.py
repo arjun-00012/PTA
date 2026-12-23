@@ -259,3 +259,102 @@ class StoreAPITests(TestCase):
         my_orders = self.client.get("/api/orders/my/")
         self.assertEqual(my_orders.status_code, 200)
         self.assertEqual(my_orders.json(), [])
+
+    def test_health_endpoint(self):
+        resp = self.client.get("/api/health/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["status"], "ok")
+
+    @override_settings(
+        RAZORPAY_KEY_ID="rzp_test_live123",
+        RAZORPAY_KEY_SECRET="secret_live123",
+        RAZORPAY_WEBHOOK_SECRET="whsec_test123",
+    )
+    @patch("store.views.razorpay.Client")
+    def test_webhook_marks_order_paid_idempotently_and_tracking_update(self, mock_client_cls):
+        mock_client = MagicMock()
+        mock_client.utility.verify_webhook_signature.return_value = None
+        mock_client_cls.return_value = mock_client
+
+        order = Order.objects.create(
+            user=self.admin,
+            customer_name="Arjun",
+            customer_email="arjun@example.com",
+            customer_phone="+919747196573",
+            address_line1="SM Street",
+            city="Calicut",
+            state="Kerala",
+            pincode="673001",
+            subtotal=Decimal("150.00"),
+            shipping_fee=Decimal("50.00"),
+            total_amount=Decimal("200.00"),
+            razorpay_order_id="order_WH123",
+            payment_status="created",
+        )
+        from .models import OrderItem
+        OrderItem.objects.create(
+            order=order,
+            product=self.mango,
+            variant=self.mango_500,
+            product_name=self.mango.name,
+            weight="500g",
+            unit_price=Decimal("150.00"),
+            quantity=2,
+            line_total=Decimal("300.00"),
+        )
+
+        webhook_body = {
+            "event": "payment.captured",
+            "payload": {
+                "payment": {"entity": {"id": "pay_WH999", "order_id": "order_WH123"}}
+            },
+        }
+        w1 = self.client.post(
+            "/api/payments/webhook/",
+            webhook_body,
+            format="json",
+            HTTP_X_RAZORPAY_SIGNATURE="valid_sig",
+        )
+        self.assertEqual(w1.status_code, 200)
+        self.assertEqual(w1.json()["updated"], "paid")
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "paid")
+        self.assertEqual(order.razorpay_payment_id, "pay_WH999")
+        self.mango_500.refresh_from_db()
+        self.assertEqual(self.mango_500.stock, 18)
+
+        # Replay webhook — stock must NOT decrement twice!
+        w2 = self.client.post(
+            "/api/payments/webhook/",
+            webhook_body,
+            format="json",
+            HTTP_X_RAZORPAY_SIGNATURE="valid_sig",
+        )
+        self.assertEqual(w2.status_code, 200)
+        self.mango_500.refresh_from_db()
+        self.assertEqual(self.mango_500.stock, 18)
+
+        # Admin saves tracking info -> visible in /api/orders/my/
+        tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tok.json()['access']}")
+        patch_resp = self.client.patch(
+            f"/api/orders/{order.id}/",
+            {
+                "order_status": "shipped",
+                "courier_name": "DTDC",
+                "tracking_number": "DTDC123456",
+                "tracking_url": "https://www.dtdc.in/track",
+            },
+            format="json",
+        )
+        self.assertEqual(patch_resp.status_code, 200)
+        self.assertEqual(patch_resp.json()["tracking_number"], "DTDC123456")
+
+        my_resp = self.client.get("/api/orders/my/")
+        self.assertEqual(my_resp.status_code, 200)
+        self.assertEqual(my_resp.json()[0]["courier_name"], "DTDC")
+        self.assertEqual(my_resp.json()[0]["tracking_number"], "DTDC123456")

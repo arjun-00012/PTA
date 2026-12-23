@@ -432,6 +432,28 @@ export default function ProfilePage() {
                           ))}
                         </div>
                       )}
+
+                      {(order.courier_name || order.tracking_number) && (
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2E8B31]/25 bg-[#EDF7ED] px-4 py-3 text-sm text-[#1F2937]">
+                          <div>
+                            <strong className="text-[#2E8B31]">Shipping Tracking:</strong>{' '}
+                            {order.courier_name || 'Courier'} ·{' '}
+                            <span className="font-mono font-bold">
+                              {order.tracking_number || 'Pending'}
+                            </span>
+                          </div>
+                          {order.tracking_url && (
+                            <a
+                              href={order.tracking_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="rounded-full bg-[#2E8B31] px-4 py-1 text-sm font-bold text-white hover:bg-[#226B25]"
+                            >
+                              Track Parcel →
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))
                 )}

@@ -1,3 +1,4 @@
+import json
 from decimal import Decimal
 
 import razorpay
@@ -5,6 +6,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404
+from django.views.decorators.csrf import csrf_exempt
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -13,6 +15,7 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Category, Order, OrderItem, Product, ProductVariant, SavedAddress
+from .notifications import build_admin_whatsapp_link, send_order_paid_notifications
 from .permissions import IsAdminOrReadOnly, IsAdminUserStaff
 from .serializers import (
     CategorySerializer,
@@ -38,6 +41,51 @@ def _razorpay_keys_configured() -> bool:
 
 def _get_razorpay_client() -> razorpay.Client:
     return razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
+
+
+def _mark_order_paid(order: Order, payment_id: str, signature: str = "") -> Order:
+    """Idempotently mark an order paid, decrement stock once, and notify after commit."""
+    with transaction.atomic():
+        locked = Order.objects.select_for_update().get(pk=order.pk)
+        if locked.payment_status == "paid":
+            return locked
+        locked.payment_status = "paid"
+        if locked.order_status == "pending":
+            locked.order_status = "confirmed"
+        if payment_id:
+            locked.razorpay_payment_id = payment_id
+        if signature:
+            locked.razorpay_signature = signature
+        locked.save(
+            update_fields=[
+                "payment_status",
+                "order_status",
+                "razorpay_payment_id",
+                "razorpay_signature",
+                "updated_at",
+            ]
+        )
+        for item in locked.items.select_related("product", "variant"):
+            if item.variant:
+                item.variant.stock = max(0, item.variant.stock - item.quantity)
+                item.variant.save(update_fields=["stock"])
+            if item.product:
+                item.product.stock = max(0, item.product.stock - item.quantity)
+                item.product.save(update_fields=["stock"])
+
+        order_id = locked.id
+        transaction.on_commit(
+            lambda: send_order_paid_notifications(
+                Order.objects.prefetch_related("items").get(pk=order_id)
+            )
+        )
+        return locked
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def health_check(request):
+    return Response({"status": "ok", "service": "pta-pickles-backend"})
 
 
 @api_view(["GET", "PATCH"])
@@ -389,34 +437,75 @@ def verify_razorpay_payment(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    with transaction.atomic():
-        if order.payment_status != "paid":
-            order.payment_status = "paid"
-            order.order_status = "confirmed"
-            order.razorpay_payment_id = data["razorpay_payment_id"]
-            order.razorpay_signature = data["razorpay_signature"]
-            order.save(
-                update_fields=[
-                    "payment_status",
-                    "order_status",
-                    "razorpay_payment_id",
-                    "razorpay_signature",
-                    "updated_at",
-                ]
-            )
-            # Decrement stock safely
-            for item in order.items.select_related("product", "variant"):
-                if item.variant:
-                    item.variant.stock = max(0, item.variant.stock - item.quantity)
-                    item.variant.save(update_fields=["stock"])
-                if item.product:
-                    item.product.stock = max(0, item.product.stock - item.quantity)
-                    item.product.save(update_fields=["stock"])
+    order = _mark_order_paid(
+        order,
+        payment_id=data["razorpay_payment_id"],
+        signature=data["razorpay_signature"],
+    )
 
     return Response(
         {
             "verified": True,
             "message": "Payment verified and order confirmed.",
             "order": OrderSerializer(order).data,
+            "whatsapp_notify_url": build_admin_whatsapp_link(order),
         }
     )
+
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def razorpay_webhook(request):
+    """Handle Razorpay server-to-server webhooks so orders stay in sync even if a client drops."""
+    webhook_secret = (settings.RAZORPAY_WEBHOOK_SECRET or "").strip()
+    if not webhook_secret:
+        return Response(
+            {"detail": "RAZORPAY_WEBHOOK_SECRET is not configured."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    signature = request.headers.get("X-Razorpay-Signature", "")
+    raw_body = request.body.decode("utf-8")
+
+    client = _get_razorpay_client()
+    try:
+        client.utility.verify_webhook_signature(raw_body, signature, webhook_secret)
+    except razorpay.errors.SignatureVerificationError:
+        return Response(
+            {"detail": "Invalid webhook signature."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        payload = json.loads(raw_body)
+    except json.JSONDecodeError:
+        return Response({"detail": "Invalid JSON."}, status=status.HTTP_400_BAD_REQUEST)
+
+    event = payload.get("event", "")
+    entity_payload = payload.get("payload") or {}
+    payment_entity = (entity_payload.get("payment") or {}).get("entity") or {}
+    order_entity = (entity_payload.get("order") or {}).get("entity") or {}
+
+    rzp_order_id = payment_entity.get("order_id") or order_entity.get("id") or ""
+    rzp_payment_id = payment_entity.get("id") or ""
+
+    if not rzp_order_id:
+        return Response({"received": True, "ignored": True})
+
+    order = Order.objects.filter(razorpay_order_id=rzp_order_id).first()
+    if not order:
+        return Response({"received": True, "order_found": False})
+
+    if event in ("payment.captured", "order.paid"):
+        _mark_order_paid(order, payment_id=rzp_payment_id)
+        return Response({"received": True, "updated": "paid", "order_number": order.order_number})
+
+    if event == "payment.failed" and order.payment_status != "paid":
+        order.payment_status = "failed"
+        if rzp_payment_id:
+            order.razorpay_payment_id = rzp_payment_id
+        order.save(update_fields=["payment_status", "razorpay_payment_id", "updated_at"])
+        return Response({"received": True, "updated": "failed", "order_number": order.order_number})
+
+    return Response({"received": True, "event": event})

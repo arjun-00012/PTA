@@ -137,6 +137,20 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleSaveTracking = async (orderId, courier_name, tracking_number, tracking_url) => {
+    try {
+      const updated = await api.updateOrder(orderId, {
+        courier_name: courier_name.trim(),
+        tracking_number: tracking_number.trim(),
+        tracking_url: tracking_url.trim(),
+      });
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+      showToast(`Tracking saved for ${updated.order_number}`);
+    } catch (err) {
+      setError(err.message || 'Could not save tracking info.');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-warm pb-16 pt-28 sm:pt-32">
       {/* Toast */}
@@ -528,6 +542,11 @@ export default function AdminDashboardPage() {
                             ))}
                           </div>
                         )}
+
+                        <OrderTrackingEditor
+                          order={order}
+                          onSave={handleSaveTracking}
+                        />
                       </div>
                     ))}
                   </div>
@@ -565,6 +584,69 @@ export default function AdminDashboardPage() {
         />
       )}
     </div>
+  );
+}
+
+function OrderTrackingEditor({ order, onSave }) {
+  const [courier, setCourier] = useState(order.courier_name || '');
+  const [tracking, setTracking] = useState(order.tracking_number || '');
+  const [url, setUrl] = useState(order.tracking_url || '');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onSave(order.id, courier, tracking, url);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-3 grid gap-2 border-t border-teak/10 pt-3 sm:grid-cols-4"
+    >
+      <input
+        value={courier}
+        onChange={(e) => setCourier(e.target.value)}
+        placeholder="Courier (e.g. DTDC)"
+        className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm text-[#1F2937]"
+      />
+      <input
+        value={tracking}
+        onChange={(e) => setTracking(e.target.value)}
+        placeholder="Tracking number"
+        className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm text-[#1F2937]"
+      />
+      <input
+        value={url}
+        onChange={(e) => setUrl(e.target.value)}
+        placeholder="Tracking URL (optional)"
+        className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-sm text-[#1F2937]"
+      />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={saving}
+          className="flex-1 rounded-xl bg-[#2E8B31] px-3 py-1.5 text-sm font-bold text-white transition hover:bg-[#226B25] disabled:opacity-60"
+        >
+          {saving ? 'Saving...' : 'Save Tracking'}
+        </button>
+        {order.whatsapp_alert_url && (
+          <a
+            href={order.whatsapp_alert_url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center rounded-xl border border-[#2E8B31]/30 bg-[#EDF7ED] px-3 py-1.5 text-sm font-bold text-[#2E8B31] hover:bg-[#2E8B31] hover:text-white"
+            title="Open pre-filled WhatsApp summary"
+          >
+            WA
+          </a>
+        )}
+      </div>
+    </form>
   );
 }
 

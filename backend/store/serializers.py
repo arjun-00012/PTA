@@ -282,8 +282,12 @@ class OrderItemSerializer(serializers.ModelSerializer):
         ]
 
 
+from .notifications import build_admin_whatsapp_link
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
+    whatsapp_alert_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -308,6 +312,10 @@ class OrderSerializer(serializers.ModelSerializer):
             "razorpay_order_id",
             "razorpay_payment_id",
             "razorpay_signature",
+            "courier_name",
+            "tracking_number",
+            "tracking_url",
+            "whatsapp_alert_url",
             "items",
             "created_at",
             "updated_at",
@@ -321,9 +329,16 @@ class OrderSerializer(serializers.ModelSerializer):
             "razorpay_order_id",
             "razorpay_payment_id",
             "razorpay_signature",
+            "whatsapp_alert_url",
             "created_at",
             "updated_at",
         ]
+
+    def get_whatsapp_alert_url(self, obj):
+        request = self.context.get("request")
+        if request and request.user and request.user.is_staff:
+            return build_admin_whatsapp_link(obj)
+        return None
 
 
 class CheckoutItemInputSerializer(serializers.Serializer):

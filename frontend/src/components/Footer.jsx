@@ -218,9 +218,23 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-sm text-slate-300/75 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-6 text-sm text-slate-300/80 md:flex-row">
           <p>© {new Date().getFullYear()} PTA Pickles · PTA Food Products. All rights reserved.</p>
-          <p className="font-medium text-[#F4C400]">Handcrafted in Calicut · Delivered across India</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-sm">
+            <Link to="/privacy-policy" className="transition hover:text-[#F4C400]">
+              Privacy Policy
+            </Link>
+            <Link to="/refund-policy" className="transition hover:text-[#F4C400]">
+              Refund Policy
+            </Link>
+            <Link to="/shipping-policy" className="transition hover:text-[#F4C400]">
+              Shipping Policy
+            </Link>
+            <Link to="/terms" className="transition hover:text-[#F4C400]">
+              Terms
+            </Link>
+          </div>
+          <p className="font-medium text-[#F4C400]">Handcrafted in Calicut</p>
         </div>
       </div>
     </footer>

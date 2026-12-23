@@ -10,7 +10,9 @@ from .views import (
     admin_stats,
     auth_me,
     create_razorpay_order,
+    health_check,
     my_orders,
+    razorpay_webhook,
     register_user,
     verify_razorpay_payment,
 )
@@ -22,6 +24,7 @@ router.register(r"orders", OrderViewSet, basename="order")
 router.register(r"addresses", SavedAddressViewSet, basename="address")
 
 urlpatterns = [
+    path("health/", health_check, name="health_check"),
     path("auth/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/register/", register_user, name="auth_register"),
@@ -30,5 +33,6 @@ urlpatterns = [
     path("admin/stats/", admin_stats, name="admin_stats"),
     path("payments/create-order/", create_razorpay_order, name="create_razorpay_order"),
     path("payments/verify/", verify_razorpay_payment, name="verify_razorpay_payment"),
+    path("payments/webhook/", razorpay_webhook, name="razorpay_webhook"),
     path("", include(router.urls)),
 ]

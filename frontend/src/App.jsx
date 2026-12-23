@@ -11,6 +11,7 @@ import ProductsPage from './pages/ProductsPage';
 import CheckoutPage from './pages/CheckoutPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
+import LegalPage from './pages/LegalPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 
 function ProtectedRoute({ children, requireAdmin = false }) {
@@ -79,6 +80,10 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route path="/privacy-policy" element={<LegalPage type="privacy" />} />
+                  <Route path="/refund-policy" element={<LegalPage type="refund" />} />
+                  <Route path="/shipping-policy" element={<LegalPage type="shipping" />} />
+                  <Route path="/terms" element={<LegalPage type="terms" />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </main>

@@ -87,11 +87,21 @@ class OrderAdmin(admin.ModelAdmin):
         "total_amount",
         "payment_status",
         "order_status",
+        "courier_name",
+        "tracking_number",
         "razorpay_order_id",
         "created_at",
     )
     list_filter = ("order_status", "payment_status", "state")
-    list_editable = ("order_status",)
-    search_fields = ("order_number", "customer_name", "customer_email", "customer_phone", "razorpay_order_id", "razorpay_payment_id")
+    list_editable = ("order_status", "courier_name", "tracking_number")
+    search_fields = (
+        "order_number",
+        "customer_name",
+        "customer_email",
+        "customer_phone",
+        "razorpay_order_id",
+        "razorpay_payment_id",
+        "tracking_number",
+    )
     readonly_fields = ("order_number", "subtotal", "shipping_fee", "total_amount", "razorpay_order_id", "razorpay_payment_id", "razorpay_signature", "created_at", "updated_at")
     inlines = [OrderItemInline]
