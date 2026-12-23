@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -o errexit
+set -x
 
+pip install --upgrade pip "setuptools<81"
 pip install -r requirements.txt
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
