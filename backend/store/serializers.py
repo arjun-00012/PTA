@@ -212,6 +212,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "image",
             "image_url",
             "image_source_url",
+            "is_veg",
             "is_best_seller",
             "is_active",
             "variants",

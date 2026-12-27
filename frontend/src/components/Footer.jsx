@@ -86,7 +86,7 @@ export default function Footer() {
             <div className="flex items-center gap-3">
               <div className="h-14 w-14 overflow-hidden rounded-2xl border-2 border-[#7CB342] bg-white p-1">
                 <img
-                  src="/images/pta-logo.png"
+                  src="/images/pta-logo.webp"
                   alt="PTA Pickles"
                   className="h-full w-full object-contain"
                 />

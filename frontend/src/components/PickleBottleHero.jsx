@@ -21,8 +21,8 @@ const FLAVORS = [
     featureSubtitle: '100% Authentic Calicut Mango Pickle',
     featureBody:
       'Hand-selected raw Kerala mangoes blended with red chilli powder, roasted mustard seeds, fenugreek, turmeric, and pure gingelly oil. Hygienically prepared in small batches with zero shortcuts.',
-    jarImage: '/images/jar-mango.png',
-    secondaryJarImage: '/images/jar-lemon.png',
+    jarImage: '/images/jar-mango.webp',
+    secondaryJarImage: '/images/jar-lemon.webp',
     secondaryLabel: 'Lemon Pickle',
     swatch: '#2E8B31',
     slug: 'mango-pickle',
@@ -38,8 +38,8 @@ const FLAVORS = [
     featureSubtitle: 'Traditional Kerala-Style Lemon Pickle',
     featureBody:
       'Juicy cut lemons infused with roasted fenugreek, asafoetida, turmeric, and Kashmiri chilli. A bright, lip-smacking side dish for curd rice, dosa, chapati, and biriyani.',
-    jarImage: '/images/jar-lemon.png',
-    secondaryJarImage: '/images/jar-garlic.png',
+    jarImage: '/images/jar-lemon.webp',
+    secondaryJarImage: '/images/jar-garlic.webp',
     secondaryLabel: 'Garlic Pickle',
     swatch: '#F4C400',
     slug: 'lemon-pickle',
@@ -55,8 +55,8 @@ const FLAVORS = [
     featureSubtitle: 'Signature Calicut Garlic Pickle',
     featureBody:
       'Plump fresh garlic cloves soaked in spicy red chilli masala, toasted mustard powder, and golden turmeric. Delivers an unmistakable homemade punch with every warm meal.',
-    jarImage: '/images/jar-garlic.png',
-    secondaryJarImage: '/images/jar-mango.png',
+    jarImage: '/images/jar-garlic.webp',
+    secondaryJarImage: '/images/jar-mango.webp',
     secondaryLabel: 'Mango Pickle',
     swatch: '#1D3557',
     slug: 'garlic-pickle',
@@ -72,8 +72,8 @@ const FLAVORS = [
     featureSubtitle: 'Lemon Dates Pickle — Calicut Classic',
     featureBody:
       'Refreshing lemon tanginess married with naturally sweet dates, ginger, fenugreek, and traditional spices. Loved alongside Malabar biriyani, ghee rice, and chapati.',
-    jarImage: '/images/jar-lemon-dates.png',
-    secondaryJarImage: '/images/jar-lemon.png',
+    jarImage: '/images/jar-lemon-dates.webp',
+    secondaryJarImage: '/images/jar-lemon.webp',
     secondaryLabel: 'Lemon Pickle',
     swatch: '#A8161C',
     slug: 'lemon-dates-pickle',

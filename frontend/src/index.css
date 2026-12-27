@@ -72,6 +72,26 @@
   background-color: var(--color-pta-green);
 }
 
+/* Authentic Indian Non-Vegetarian Mark */
+.nonveg-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #b91c1c;
+  border-radius: 3px;
+  background-color: #ffffff;
+  flex-shrink: 0;
+}
+.nonveg-mark::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: #b91c1c;
+}
+
 /* Subtle warm surface accent */
 .warm-dot-bg {
   background-image: radial-gradient(rgba(29, 53, 87, 0.045) 0.75px, transparent 0.75px);

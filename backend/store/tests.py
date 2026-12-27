@@ -491,3 +491,66 @@ class StoreAPITests(TestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {adm}")
         self.assertEqual(self.client.get("/api/auth/me/").json()["username"], "testadmin")
         self.assertEqual(self.client.get("/api/admin/stats/").status_code, 200)
+
+    def test_non_veg_flag_and_enquiry_only_checkout_blocked(self):
+        non_veg_cat = Category.objects.create(name="Non-Veg Pickles", slug="non-veg", is_active=True)
+        tuna = Product.objects.create(
+            category=non_veg_cat,
+            name="Tuna (Fish) Pickle",
+            slug="tuna-pickle",
+            price=Decimal("0.00"),
+            weight="200g",
+            stock=20,
+            is_veg=False,
+        )
+        prod_resp = self.client.get("/api/products/?category=non-veg")
+        self.assertEqual(prod_resp.status_code, 200)
+        self.assertFalse(prod_resp.json()[0]["is_veg"])
+
+        # Attempting checkout with an Enquiry-Only (₹0) item must fail cleanly with 400
+        bad_order = self.client.post(
+            "/api/payments/create-order/",
+            {
+                "customer_name": "Test Buyer",
+                "customer_email": "buyer@example.com",
+                "customer_phone": "+919747196573",
+                "address_line1": "Beach Road",
+                "city": "Calicut",
+                "state": "Kerala",
+                "pincode": "673001",
+                "items": [{"product_id": tuna.id, "quantity": 1}],
+            },
+            format="json",
+        )
+        self.assertEqual(bad_order.status_code, 400)
+        self.assertIn("WhatsApp Enquiry", bad_order.json()["detail"])
+
+    def test_delete_product_cleans_up_media_asset_and_media_cache_headers(self):
+        from io import BytesIO
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+        from .models import MediaAsset
+
+        buf = BytesIO()
+        Image.new("RGB", (600, 600), color=(46, 139, 49)).save(buf, format="PNG")
+        upload = SimpleUploadedFile("del-test.png", buf.getvalue(), content_type="image/png")
+
+        tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        ).json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tok}")
+
+        upd = self.client.patch(f"/api/products/{self.mango.id}/", {"image": upload}, format="multipart")
+        self.assertEqual(upd.status_code, 200)
+        self.assertEqual(MediaAsset.objects.count(), 1)
+
+        del_resp = self.client.delete(f"/api/products/{self.mango.id}/")
+        self.assertEqual(del_resp.status_code, 204)
+        self.assertEqual(MediaAsset.objects.count(), 0)
+
+        # Static/media fallback should send Cache-Control headers
+        media_resp = self.client.get("/media/products/mango-pickle.webp")
+        if media_resp.status_code == 200:
+            self.assertIn("max-age=", media_resp.get("Cache-Control", ""))

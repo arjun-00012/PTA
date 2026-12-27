@@ -113,7 +113,7 @@ export default function LoginPage({ initialMode = 'login' }) {
             <div className="flex flex-col items-center text-center">
               <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-[#2E8B31]/25 bg-white p-1 shadow-sm">
                 <img
-                  src="/images/pta-logo.png"
+                  src="/images/pta-logo.webp"
                   alt="PTA Pickles"
                   className="h-full w-full object-contain"
                 />

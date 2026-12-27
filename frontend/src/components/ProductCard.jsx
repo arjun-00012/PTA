@@ -31,10 +31,12 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
     activeVariants.find((v) => v.id === selectedVariantId) || initialDefault || null;
 
   const displayPrice = Number(selectedVariant?.price ?? product.price ?? 0);
+  const isEnquiryOnly = displayPrice <= 0;
   const compareAt = Number(selectedVariant?.compare_at_price ?? product.compare_at_price ?? 0);
   const hasDiscount = compareAt > displayPrice && displayPrice > 0;
   const activeWeightLabel = selectedVariant?.label || product.weight || '200g';
   const inStock = (selectedVariant?.stock ?? product.stock) > 0;
+  const isVeg = product.is_veg !== false;
 
   return (
     <motion.article
@@ -63,10 +65,10 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
           )}
         </div>
 
-        {/* Indian Vegetarian mark */}
+        {/* Indian Veg / Non-Veg mark */}
         <span
-          title="100% Pure Vegetarian"
-          className="veg-mark absolute bottom-3 right-3 z-10 shadow-sm"
+          title={isVeg ? '100% Pure Vegetarian' : 'Non-Vegetarian'}
+          className={`${isVeg ? 'veg-mark' : 'nonveg-mark'} absolute bottom-3 right-3 z-10 shadow-sm`}
         />
 
         <button
@@ -86,6 +88,7 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
           alt={product.name}
           className="h-full w-full object-contain transition duration-500 group-hover:scale-105"
           loading="lazy"
+          decoding="async"
         />
       </div>
 
@@ -151,70 +154,88 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
 
         {/* Dynamic Price + Actions */}
         <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-4">
-            <div>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`${product.id}-${selectedVariant?.id || 'base'}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.16 }}
-                  className="flex items-baseline gap-2"
-                >
-                  <span className="text-xl font-extrabold text-[#1F2937]">
-                    {formatINR(displayPrice)}
-                  </span>
-                  {hasDiscount && (
-                    <span className="text-xs font-medium text-[#4B5563] line-through">
-                      {formatINR(compareAt)}
-                    </span>
-                  )}
-                </motion.div>
-              </AnimatePresence>
-              <div className="text-xs font-medium text-[#4B5563]">
-                {activeWeightLabel} jar
+          {isEnquiryOnly ? (
+            <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-4">
+              <div>
+                <div className="text-sm font-extrabold text-[#1D3557]">Price on Enquiry</div>
+                <div className="text-xs font-medium text-[#4B5563]">Ask rate via WhatsApp</div>
               </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
               <a
                 href={buildWhatsAppProductEnquiryUrl(product, selectedVariant, 1)}
                 target="_blank"
                 rel="noreferrer"
-                title={`WhatsApp enquiry for ${product.name} (${activeWeightLabel})`}
-                aria-label={`WhatsApp enquiry for ${product.name} (${activeWeightLabel})`}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition hover:bg-[#1EBE5D]"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#25D366] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#1EBE5D]"
               >
-                <WhatsAppIcon className="h-5 w-5" />
+                <WhatsAppIcon className="h-4 w-4" />
+                Enquire
               </a>
-
-              <button
-                type="button"
-                disabled={!inStock}
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    sessionStorage.setItem(
-                      PENDING_CART_KEY,
-                      JSON.stringify({ product, variant: selectedVariant, quantity: 1 })
-                    );
-                    navigate('/login', {
-                      state: {
-                        from: '/checkout',
-                        reason: 'Please login or register to buy PTA Pickles.',
-                      },
-                    });
-                    return;
-                  }
-                  addItem(product, selectedVariant, 1);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-pta-red px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-pta-red-dark disabled:cursor-not-allowed disabled:opacity-45 sm:py-2.5"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                Add
-              </button>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-4">
+              <div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`${product.id}-${selectedVariant?.id || 'base'}`}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16 }}
+                    className="flex items-baseline gap-2"
+                  >
+                    <span className="text-xl font-extrabold text-[#1F2937]">
+                      {formatINR(displayPrice)}
+                    </span>
+                    {hasDiscount && (
+                      <span className="text-xs font-medium text-[#4B5563] line-through">
+                        {formatINR(compareAt)}
+                      </span>
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+                <div className="text-xs font-medium text-[#4B5563]">
+                  {activeWeightLabel} jar
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={buildWhatsAppProductEnquiryUrl(product, selectedVariant, 1)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`WhatsApp enquiry for ${product.name} (${activeWeightLabel})`}
+                  aria-label={`WhatsApp enquiry for ${product.name} (${activeWeightLabel})`}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition hover:bg-[#1EBE5D]"
+                >
+                  <WhatsAppIcon className="h-5 w-5" />
+                </a>
+
+                <button
+                  type="button"
+                  disabled={!inStock}
+                  onClick={() => {
+                    if (!isAuthenticated) {
+                      sessionStorage.setItem(
+                        PENDING_CART_KEY,
+                        JSON.stringify({ product, variant: selectedVariant, quantity: 1 })
+                      );
+                      navigate('/login', {
+                        state: {
+                          from: '/checkout',
+                          reason: 'Please login or register to buy PTA Pickles.',
+                        },
+                      });
+                      return;
+                    }
+                    addItem(product, selectedVariant, 1);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-pta-red px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-pta-red-dark disabled:cursor-not-allowed disabled:opacity-45 sm:py-2.5"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  Add
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </motion.article>

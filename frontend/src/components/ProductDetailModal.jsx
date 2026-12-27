@@ -36,6 +36,8 @@ export default function ProductDetailModal({ product, onClose }) {
   }, [product, onClose]);
 
   const currentPrice = Number(selectedVariant?.price ?? product?.price ?? 0);
+  const isEnquiryOnly = currentPrice <= 0;
+  const isVeg = product?.is_veg !== false;
   const compareAt = selectedVariant?.compare_at_price ?? product?.compare_at_price;
   const availableStock = selectedVariant?.stock ?? product?.stock ?? 0;
   const ingredientsList = (product?.ingredients || '')
@@ -83,12 +85,13 @@ export default function ProductDetailModal({ product, onClose }) {
                 </span>
               )}
               <span
-                title="100% Pure Vegetarian"
-                className="veg-mark absolute bottom-5 right-5"
+                title={isVeg ? '100% Pure Vegetarian' : 'Non-Vegetarian'}
+                className={`${isVeg ? 'veg-mark' : 'nonveg-mark'} absolute bottom-5 right-5`}
               />
               <img
                 src={resolveMediaUrl(product.image_url)}
                 alt={product.name}
+                decoding="async"
                 className="max-h-72 w-full object-contain drop-shadow-xl sm:max-h-96"
               />
             </div>
@@ -108,8 +111,10 @@ export default function ProductDetailModal({ product, onClose }) {
               </h2>
 
               <div className="mt-3 flex items-baseline gap-3">
-                <span className="text-2xl font-bold text-pta-red">{formatINR(currentPrice)}</span>
-                {compareAt && Number(compareAt) > currentPrice && (
+                <span className={`text-2xl font-bold ${isEnquiryOnly ? 'text-[#1D3557]' : 'text-pta-red'}`}>
+                  {isEnquiryOnly ? 'Price on Enquiry' : formatINR(currentPrice)}
+                </span>
+                {!isEnquiryOnly && compareAt && Number(compareAt) > currentPrice && (
                   <span className="text-sm text-teak-muted line-through">
                     {formatINR(compareAt)}
                   </span>
@@ -172,63 +177,82 @@ export default function ProductDetailModal({ product, onClose }) {
                 </div>
               )}
 
-              {/* Quantity + Add */}
-              <div className="mt-7 flex items-center gap-3 pt-2">
-                <div className="inline-flex items-center rounded-full border border-teak/15 bg-white p-1">
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-teak hover:bg-sand"
+              {/* Quantity + Add (or Enquiry Only CTA) */}
+              {isEnquiryOnly ? (
+                <div className="mt-7 space-y-2.5">
+                  <p className="rounded-xl bg-[#FFF9DB] px-3.5 py-2.5 text-sm font-medium text-[#1F2937]">
+                    Rates for this variety are shared directly on WhatsApp. Tap below to get today&apos;s price and availability.
+                  </p>
+                  <a
+                    href={buildWhatsAppProductEnquiryUrl(product, selectedVariant, 1)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#1EBE5D]"
                   >
-                    <Minus className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="w-8 text-center text-sm font-bold">{quantity}</span>
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => Math.min(Math.max(1, availableStock), q + 1))}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-teak hover:bg-sand"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
+                    <WhatsAppIcon className="h-5 w-5" />
+                    WhatsApp Enquiry for Price
+                  </a>
                 </div>
+              ) : (
+                <>
+                  <div className="mt-7 flex items-center gap-3 pt-2">
+                    <div className="inline-flex items-center rounded-full border border-teak/15 bg-white p-1">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-teak hover:bg-sand"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="w-8 text-center text-sm font-bold">{quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(Math.max(1, availableStock), q + 1))}
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-teak hover:bg-sand"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
 
-                <button
-                  type="button"
-                  disabled={availableStock <= 0}
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      sessionStorage.setItem(
-                        PENDING_CART_KEY,
-                        JSON.stringify({ product, variant: selectedVariant, quantity })
-                      );
-                      onClose();
-                      navigate('/login', {
-                        state: {
-                          from: '/checkout',
-                          reason: 'Please login or register to buy PTA Pickles.',
-                        },
-                      });
-                      return;
-                    }
-                    addItem(product, selectedVariant, quantity);
-                    onClose();
-                  }}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-pta-red px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-pta-red-dark disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <ShoppingBag className="h-4 w-4" />
-                  Add to Cart · {formatINR(currentPrice * quantity)}
-                </button>
-              </div>
+                    <button
+                      type="button"
+                      disabled={availableStock <= 0}
+                      onClick={() => {
+                        if (!isAuthenticated) {
+                          sessionStorage.setItem(
+                            PENDING_CART_KEY,
+                            JSON.stringify({ product, variant: selectedVariant, quantity })
+                          );
+                          onClose();
+                          navigate('/login', {
+                            state: {
+                              from: '/checkout',
+                              reason: 'Please login or register to buy PTA Pickles.',
+                            },
+                          });
+                          return;
+                        }
+                        addItem(product, selectedVariant, quantity);
+                        onClose();
+                      }}
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-pta-red px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-pta-red-dark disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <ShoppingBag className="h-4 w-4" />
+                      Add to Cart · {formatINR(currentPrice * quantity)}
+                    </button>
+                  </div>
 
-              <a
-                href={buildWhatsAppProductEnquiryUrl(product, selectedVariant, quantity)}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1EBE5D]"
-              >
-                <WhatsAppIcon className="h-5 w-5" />
-                WhatsApp Enquiry ({selectedVariant?.label || product.weight})
-              </a>
+                  <a
+                    href={buildWhatsAppProductEnquiryUrl(product, selectedVariant, quantity)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1EBE5D]"
+                  >
+                    <WhatsAppIcon className="h-5 w-5" />
+                    WhatsApp Enquiry ({selectedVariant?.label || product.weight})
+                  </a>
+                </>
+              )}
             </div>
           </motion.div>
         </div>

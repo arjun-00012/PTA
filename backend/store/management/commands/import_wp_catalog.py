@@ -514,9 +514,10 @@ class Command(BaseCommand):
                 "price": price,
                 "compare_at_price": compare_at,
                 "max_price": max_price,
-                "weight": p.get("weight", "250g"),
+                "weight": p.get("weight", "200g"),
                 "stock": int(p.get("stock", 50)),
                 "image_source_url": p.get("image_source_url", ""),
+                "is_veg": to_bool(p.get("is_veg"), existing.is_veg if existing else True),
                 "is_best_seller": to_bool(p.get("is_best_seller"), existing.is_best_seller if existing else False),
                 "is_active": to_bool(p.get("is_active"), True),
             }
@@ -573,6 +574,8 @@ class Command(BaseCommand):
                         if default_v:
                             product.weight = default_v.label
                         product.save(update_fields=["price", "max_price", "weight"])
+            elif p.get("clear_variants_if_empty"):
+                product.variants.all().delete()
 
             action = "Created" if created else "Updated"
             self.stdout.write(

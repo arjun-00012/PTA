@@ -64,6 +64,7 @@ class ProductAdmin(admin.ModelAdmin):
         "thumbnail",
         "name",
         "category",
+        "is_veg",
         "price",
         "weight",
         "stock",
@@ -72,7 +73,7 @@ class ProductAdmin(admin.ModelAdmin):
         "wp_product_id",
     )
     list_editable = ("price", "stock", "is_best_seller", "is_active")
-    list_filter = ("category", "is_best_seller", "is_active")
+    list_filter = ("category", "is_veg", "is_best_seller", "is_active")
     search_fields = ("name", "slug", "description", "wp_product_id")
     prepopulated_fields = {"slug": ("name",)}
     inlines = [ProductVariantInline]

@@ -90,6 +90,7 @@ class Product(models.Model):
         related_name="+",
     )
     image_source_url = models.URLField(max_length=500, blank=True)
+    is_veg = models.BooleanField(default=True, db_index=True)
     is_best_seller = models.BooleanField(default=False, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)

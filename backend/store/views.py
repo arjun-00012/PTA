@@ -165,18 +165,27 @@ def register_user(request):
 @api_view(["GET"])
 @permission_classes([IsAdminUserStaff])
 def admin_stats(request):
-    paid_orders = Order.objects.filter(payment_status="paid")
-    revenue = paid_orders.aggregate(total=Sum("total_amount"))["total"] or Decimal("0.00")
+    order_agg = Order.objects.aggregate(
+        total_orders=Count("id"),
+        paid_orders=Count("id", filter=Q(payment_status="paid")),
+        pending_orders=Count("id", filter=Q(order_status="pending")),
+        total_revenue=Sum("total_amount", filter=Q(payment_status="paid")),
+    )
+    prod_agg = Product.objects.aggregate(
+        total_products=Count("id"),
+        best_sellers_count=Count("id", filter=Q(is_best_seller=True)),
+        low_stock_count=Count("id", filter=Q(stock__lte=10)),
+    )
     return Response(
         {
             "total_categories": Category.objects.count(),
-            "total_products": Product.objects.count(),
-            "best_sellers_count": Product.objects.filter(is_best_seller=True).count(),
-            "low_stock_count": Product.objects.filter(stock__lte=10).count(),
-            "total_orders": Order.objects.count(),
-            "paid_orders": paid_orders.count(),
-            "pending_orders": Order.objects.filter(order_status="pending").count(),
-            "total_revenue": str(revenue),
+            "total_products": prod_agg["total_products"] or 0,
+            "best_sellers_count": prod_agg["best_sellers_count"] or 0,
+            "low_stock_count": prod_agg["low_stock_count"] or 0,
+            "total_orders": order_agg["total_orders"] or 0,
+            "paid_orders": order_agg["paid_orders"] or 0,
+            "pending_orders": order_agg["pending_orders"] or 0,
+            "total_revenue": str(order_agg["total_revenue"] or Decimal("0.00")),
             "razorpay_configured": _razorpay_keys_configured(),
         }
     )
@@ -201,6 +210,12 @@ class CategoryViewSet(viewsets.ModelViewSet):
         if not (include_inactive and is_staff) and self.action == "list":
             qs = qs.filter(is_active=True)
         return qs
+
+    def perform_destroy(self, instance):
+        asset_id = instance.image_asset_id
+        instance.delete()
+        if asset_id:
+            MediaAsset.objects.filter(pk=asset_id).delete()
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -236,6 +251,12 @@ class ProductViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(is_best_seller=False)
 
         return qs
+
+    def perform_destroy(self, instance):
+        asset_id = instance.image_asset_id
+        instance.delete()
+        if asset_id:
+            MediaAsset.objects.filter(pk=asset_id).delete()
 
     @action(detail=False, methods=["get"], url_path=r"by-slug/(?P<slug>[-\w]+)")
     def by_slug(self, request, slug=None):
@@ -302,6 +323,15 @@ def create_razorpay_order(request):
                 available_stock = product.stock
 
             qty = entry["quantity"]
+            if unit_price <= 0:
+                return Response(
+                    {
+                        "detail": (
+                            f"{product.name} is currently available on WhatsApp Enquiry only."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             if available_stock < qty:
                 return Response(
                     {

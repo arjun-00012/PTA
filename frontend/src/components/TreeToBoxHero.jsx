@@ -24,7 +24,7 @@ export const TREE_TO_BOX_STAGES = [
     caption:
       'Every jar begins at dawn in Calicut, where crisp, tender green mangoes are hand-selected right off the branch.',
     accent: '#1D5C2E',
-    image: '/images/story/01-pluck.jpg',
+    image: '/images/story/01-pluck.webp',
     imageAlt: 'Hand plucking a fresh dewy green raw Kerala mango from a tree',
     imageSequence: null,
     svgSlot: null,
@@ -37,7 +37,7 @@ export const TREE_TO_BOX_STAGES = [
     caption:
       'Uniform mango cubes meet sun-dried Kashmiri chilli, golden turmeric, roasted mustard, fenugreek, and fragrant curry leaves.',
     accent: '#C98A1C',
-    image: '/images/story/02-slice.jpg',
+    image: '/images/story/02-slice.webp',
     imageAlt: 'Raw green mango cubes on a teak board surrounded by Kerala spices in brass bowls',
     imageSequence: null,
     svgSlot: null,
@@ -50,7 +50,7 @@ export const TREE_TO_BOX_STAGES = [
     caption:
       'Simmered gently in a dark bronze uruli with pure gingelly oil and garlic until every wedge absorbs deep heirloom warmth.',
     accent: '#B8221A',
-    image: '/images/story/03-cook.jpg',
+    image: '/images/story/03-cook.webp',
     imageAlt: 'Richly spiced mango pickle stirred with a wooden ladle inside a traditional clay pot',
     imageSequence: null,
     svgSlot: null,
@@ -63,7 +63,7 @@ export const TREE_TO_BOX_STAGES = [
     caption:
       'Spooned warm into spotless glass jars and capped tightly with our signature red lid to lock in aroma and tang.',
     accent: '#901912',
-    image: '/images/story/04-jar.jpg',
+    image: '/images/story/04-jar.webp',
     imageAlt: 'Glass jar being filled with glistening mango pickle beside a sealed red-lid jar',
     imageSequence: null,
     svgSlot: null,
@@ -76,7 +76,7 @@ export const TREE_TO_BOX_STAGES = [
     caption:
       'Cushioned carefully inside corrugated kraft boxes and tagged PTA Pickles — ready to travel from our Calicut kitchen to your table.',
     accent: '#144220',
-    image: '/images/story/05-box.jpg',
+    image: '/images/story/05-box.webp',
     imageAlt: 'Shipping box packed with two red-lid pickle jars tagged PTA Pickles',
     imageSequence: null,
     svgSlot: null,

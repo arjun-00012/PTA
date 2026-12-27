@@ -56,8 +56,8 @@ export function buildWhatsAppProductEnquiryUrl(product, variant = null, quantity
     `Product: ${product?.name || 'Pickle'}`,
     product?.category_name ? `Category: ${product.category_name}` : null,
     weight ? `Weight: ${weight}` : null,
-    price > 0 ? `Price: ${priceText}` : null,
-    quantity > 1 ? `Quantity: ${quantity} (Est. ${formatINR(price * quantity)})` : null,
+    price > 0 ? `Price: ${priceText}` : 'Price: Please share latest rate',
+    quantity > 1 && price > 0 ? `Quantity: ${quantity} (Est. ${formatINR(price * quantity)})` : null,
     '',
     'Please share availability and ordering details.',
   ].filter(Boolean);
@@ -111,11 +111,35 @@ export function formatINR(value) {
 
 export function formatProductPrice(product) {
   const min = Number(product.min_price ?? product.price ?? 0);
+  if (min <= 0) return 'Price on Enquiry';
   const max = product.display_max_price ?? product.max_price;
   if (max && Number(max) > min) {
     return `${formatINR(min)} – ${formatINR(max)}`;
   }
   return formatINR(min);
+}
+
+// Fast in-memory cache for public catalog reads (invalidated immediately on Admin edits).
+const CATALOG_CACHE_TTL_MS = 60 * 1000;
+const catalogCache = new Map();
+
+export function clearCatalogCache() {
+  catalogCache.clear();
+}
+
+function cachedCatalogGet(key, fetcher, bypassCache = false) {
+  if (!bypassCache) {
+    const hit = catalogCache.get(key);
+    if (hit && Date.now() - hit.ts < CATALOG_CACHE_TTL_MS) {
+      return Promise.resolve(hit.data);
+    }
+  }
+  return fetcher().then((data) => {
+    if (!bypassCache) {
+      catalogCache.set(key, { data, ts: Date.now() });
+    }
+    return data;
+  });
 }
 
 // Prevent parallel requests from racing on token refresh with ROTATE_REFRESH_TOKENS=True
@@ -202,9 +226,17 @@ export async function apiRequest(path, options = {}) {
 }
 
 export const api = {
-  // Public catalog
-  getCategories: (params = '') => apiRequest(`/api/categories/${params ? `?${params}` : ''}`),
-  getProducts: (params = '') => apiRequest(`/api/products/${params ? `?${params}` : ''}`),
+  // Public catalog (cached in-memory for instant navigation across Home/Products)
+  getCategories: (params = '') => {
+    const path = `/api/categories/${params ? `?${params}` : ''}`;
+    const bypass = params.includes('include_inactive=true');
+    return cachedCatalogGet(path, () => apiRequest(path), bypass);
+  },
+  getProducts: (params = '') => {
+    const path = `/api/products/${params ? `?${params}` : ''}`;
+    const bypass = params.includes('include_inactive=true');
+    return cachedCatalogGet(path, () => apiRequest(path), bypass);
+  },
   getProductBySlug: (slug) => apiRequest(`/api/products/by-slug/${slug}/`),
 
   // Auth
@@ -240,18 +272,36 @@ export const api = {
   // Admin stats & CRUD
   getAdminStats: () => apiRequest('/api/admin/stats/', { auth: true }),
   createCategory: (formData) =>
-    apiRequest('/api/categories/', { method: 'POST', body: formData, auth: true }),
+    apiRequest('/api/categories/', { method: 'POST', body: formData, auth: true }).then((r) => {
+      clearCatalogCache();
+      return r;
+    }),
   updateCategory: (id, formData) =>
-    apiRequest(`/api/categories/${id}/`, { method: 'PATCH', body: formData, auth: true }),
+    apiRequest(`/api/categories/${id}/`, { method: 'PATCH', body: formData, auth: true }).then((r) => {
+      clearCatalogCache();
+      return r;
+    }),
   deleteCategory: (id) =>
-    apiRequest(`/api/categories/${id}/`, { method: 'DELETE', auth: true }),
+    apiRequest(`/api/categories/${id}/`, { method: 'DELETE', auth: true }).then((r) => {
+      clearCatalogCache();
+      return r;
+    }),
 
   createProduct: (formData) =>
-    apiRequest('/api/products/', { method: 'POST', body: formData, auth: true }),
+    apiRequest('/api/products/', { method: 'POST', body: formData, auth: true }).then((r) => {
+      clearCatalogCache();
+      return r;
+    }),
   updateProduct: (id, payload) =>
-    apiRequest(`/api/products/${id}/`, { method: 'PATCH', body: payload, auth: true }),
+    apiRequest(`/api/products/${id}/`, { method: 'PATCH', body: payload, auth: true }).then((r) => {
+      clearCatalogCache();
+      return r;
+    }),
   deleteProduct: (id) =>
-    apiRequest(`/api/products/${id}/`, { method: 'DELETE', auth: true }),
+    apiRequest(`/api/products/${id}/`, { method: 'DELETE', auth: true }).then((r) => {
+      clearCatalogCache();
+      return r;
+    }),
 
   getOrders: (params = '') =>
     apiRequest(`/api/orders/${params ? `?${params}` : ''}`, { auth: true }),

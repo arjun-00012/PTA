@@ -11,8 +11,8 @@ from .models import MediaAsset
 def optimize_and_store_image(
     uploaded_file,
     *,
-    max_dim: int = 1200,
-    quality: int = 82,
+    max_dim: int = 760,
+    quality: int = 80,
 ) -> MediaAsset:
     raw_name = getattr(uploaded_file, "name", "image") or "image"
     stem = Path(raw_name).stem[:120] or "image"

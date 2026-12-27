@@ -21,7 +21,7 @@ export default function TrustCarouselSection() {
     >
       {/* Subtle rich Kerala pickle photography background */}
       <img
-        src="/images/story/03-cook.jpg"
+        src="/images/story/03-cook.webp"
         alt=""
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"

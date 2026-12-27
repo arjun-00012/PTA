@@ -225,7 +225,7 @@ export default function CheckoutPage() {
         currency: orderData.currency,
         name: 'PTA Pickles',
         description: `Order ${orderData.order_number}`,
-        image: '/images/pta-logo.png',
+        image: '/images/pta-logo.webp',
         order_id: orderData.razorpay_order_id,
         prefill: {
           name: form.customer_name,

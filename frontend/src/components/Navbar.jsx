@@ -96,7 +96,7 @@ export default function Navbar() {
               <Link to="/" className="group flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[#2E8B31]/25 bg-white p-0.5 shadow-sm sm:h-12 sm:w-12">
                   <img
-                    src="/images/pta-logo.png"
+                    src="/images/pta-logo.webp"
                     alt="PTA Food Products"
                     className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
                   />
@@ -238,7 +238,7 @@ export default function Navbar() {
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-[#2E8B31]/25 bg-white p-0.5">
                     <img
-                      src="/images/pta-logo.png"
+                      src="/images/pta-logo.webp"
                       alt="PTA Pickles"
                       className="h-full w-full object-contain"
                     />

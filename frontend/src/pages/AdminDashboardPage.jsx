@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   FolderKanban,
   IndianRupee,
@@ -9,6 +10,7 @@ import {
   Package,
   Pencil,
   Plus,
+  RefreshCw,
   ShoppingBag,
   Star,
   Trash2,
@@ -49,20 +51,33 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [notifications, setNotifications] = useState([]);
   const [error, setError] = useState('');
+  const [deletingProductId, setDeletingProductId] = useState(null);
+  const [deletingCategoryId, setDeletingCategoryId] = useState(null);
 
   // Modal state
   const [categoryModal, setCategoryModal] = useState(null); // null | {mode:'create'|'edit', data?}
   const [productModal, setProductModal] = useState(null); // null | {mode:'create'|'edit', data?}
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 3200);
-  };
+  const pushNotification = useCallback((message, type = 'success') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setNotifications((prev) => [...prev.slice(-3), { id, message, type }]);
+    window.setTimeout(() => {
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+    }, 3600);
+  }, []);
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
+  const dismissNotification = useCallback((id) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  }, []);
+
+  const showToast = (msg, type = 'success') => pushNotification(msg, type);
+
+  const loadAll = useCallback(async ({ silent = false } = {}) => {
+    if (silent) setRefreshing(true);
+    else setLoading(true);
     setError('');
     try {
       const [s, c, p, o] = await Promise.all([
@@ -76,11 +91,14 @@ export default function AdminDashboardPage() {
       setProducts(Array.isArray(p) ? p : []);
       setOrders(Array.isArray(o) ? o : []);
     } catch (err) {
-      setError(err.message || 'Failed to load admin data.');
+      const msg = err.message || 'Failed to load admin data.';
+      setError(msg);
+      pushNotification(msg, 'error');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }, []);
+  }, [pushNotification]);
 
   useEffect(() => {
     loadAll();
@@ -109,29 +127,68 @@ export default function AdminDashboardPage() {
       setProducts((prev) =>
         prev.map((p) => (p.id === product.id ? { ...p, is_best_seller: !nextValue } : p))
       );
-      setError(err.message || 'Could not update Most Selling flag.');
+      const msg = err.message || 'Could not update Most Selling flag.';
+      setError(msg);
+      pushNotification(msg, 'error');
     }
   };
 
   const handleDeleteProduct = async (product) => {
     if (!window.confirm(`Delete "${product.name}" permanently?`)) return;
+    setDeletingProductId(product.id);
     try {
       await api.deleteProduct(product.id);
-      showToast(`Deleted ${product.name}`);
-      loadAll();
+      setProducts((prev) => prev.filter((p) => p.id !== product.id));
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === product.category
+            ? { ...c, product_count: Math.max(0, (c.product_count || 0) - (product.is_active ? 1 : 0)) }
+            : c
+        )
+      );
+      setStats((prev) =>
+        prev
+          ? {
+              ...prev,
+              total_products: Math.max(0, prev.total_products - 1),
+              best_sellers_count: Math.max(
+                0,
+                prev.best_sellers_count - (product.is_best_seller ? 1 : 0)
+              ),
+            }
+          : prev
+      );
+      showToast(`Deleted "${product.name}"`, 'success');
     } catch (err) {
-      setError(err.message || 'Delete failed.');
+      const msg = err.message || 'Delete failed.';
+      setError(msg);
+      pushNotification(msg, 'error');
+    } finally {
+      setDeletingProductId(null);
     }
   };
 
   const handleDeleteCategory = async (cat) => {
     if (!window.confirm(`Delete category "${cat.name}"?`)) return;
+    setDeletingCategoryId(cat.id);
     try {
       await api.deleteCategory(cat.id);
-      showToast(`Deleted category ${cat.name}`);
-      loadAll();
+      setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.category === cat.id ? { ...p, category: null, category_name: '', category_slug: '' } : p
+        )
+      );
+      setStats((prev) =>
+        prev ? { ...prev, total_categories: Math.max(0, prev.total_categories - 1) } : prev
+      );
+      showToast(`Deleted category "${cat.name}"`, 'success');
     } catch (err) {
-      setError(err.message || 'Delete failed.');
+      const msg = err.message || 'Delete failed.';
+      setError(msg);
+      pushNotification(msg, 'error');
+    } finally {
+      setDeletingCategoryId(null);
     }
   };
 
@@ -141,7 +198,9 @@ export default function AdminDashboardPage() {
       setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
       showToast(`Order ${updated.order_number} marked as ${order_status}`);
     } catch (err) {
-      setError(err.message || 'Order status update failed.');
+      const msg = err.message || 'Order status update failed.';
+      setError(msg);
+      pushNotification(msg, 'error');
     }
   };
 
@@ -155,17 +214,47 @@ export default function AdminDashboardPage() {
       setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
       showToast(`Tracking saved for ${updated.order_number}`);
     } catch (err) {
-      setError(err.message || 'Could not save tracking info.');
+      const msg = err.message || 'Could not save tracking info.';
+      setError(msg);
+      pushNotification(msg, 'error');
     }
   };
 
   return (
     <div className="min-h-screen bg-warm pb-16 pt-24 sm:pt-28">
-      {/* Toast */}
-      {toast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-pta-green px-5 py-3 text-sm font-semibold text-white shadow-xl">
-          <CheckCircle2 className="h-4 w-4 text-amber-300" />
-          {toast}
+      {/* Stacked Push/Toast Notifications — always above modals & floating buttons */}
+      {notifications.length > 0 && (
+        <div
+          aria-live="polite"
+          className="fixed right-4 top-20 z-[80] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
+        >
+          {notifications.map((n) => (
+            <div
+              key={n.id}
+              className={`flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-semibold text-white shadow-2xl ring-1 ring-black/10 ${
+                n.type === 'error'
+                  ? 'bg-[#D32027]'
+                  : n.type === 'info'
+                    ? 'bg-[#1D3557]'
+                    : 'bg-[#2E8B31]'
+              }`}
+            >
+              {n.type === 'error' ? (
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FFF9DB]" />
+              ) : (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#F4C400]" />
+              )}
+              <span className="flex-1 leading-snug">{n.message}</span>
+              <button
+                type="button"
+                onClick={() => dismissNotification(n.id)}
+                aria-label="Dismiss notification"
+                className="rounded-full p-0.5 text-white/80 hover:bg-white/15 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
         </div>
       )}
 
@@ -180,14 +269,25 @@ export default function AdminDashboardPage() {
               PTA Pickles Store Control
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex w-fit items-center gap-2 rounded-full border border-teak/15 bg-white px-4 py-2 text-sm font-semibold text-teak hover:border-pta-red hover:text-pta-red"
-          >
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={refreshing || loading}
+              onClick={() => loadAll({ silent: true })}
+              className="inline-flex w-fit items-center gap-2 rounded-full border border-teak/15 bg-white px-4 py-2 text-sm font-semibold text-teak hover:border-pta-green hover:text-pta-green disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex w-fit items-center gap-2 rounded-full border border-teak/15 bg-white px-4 py-2 text-sm font-semibold text-teak hover:border-pta-red hover:text-pta-red"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign Out
+            </button>
+          </div>
         </div>
 
         {/* Tabs */}
@@ -326,10 +426,18 @@ export default function AdminDashboardPage() {
                               <img
                                 src={resolveMediaUrl(p.image_url)}
                                 alt={p.name}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-12 w-12 rounded-xl bg-sand/50 object-contain p-1"
                               />
                               <div>
-                                <div className="font-semibold text-teak">{p.name}</div>
+                                <div className="flex items-center gap-1.5 font-semibold text-teak">
+                                  <span
+                                    title={p.is_veg === false ? 'Non-Veg' : 'Veg'}
+                                    className={p.is_veg === false ? 'nonveg-mark' : 'veg-mark'}
+                                  />
+                                  {p.name}
+                                </div>
                                 <div className="text-[13px] text-teak-muted">
                                   WP ID: {p.wp_product_id || '—'} · /{p.slug}
                                 </div>
@@ -338,7 +446,13 @@ export default function AdminDashboardPage() {
                           </td>
                           <td className="px-3 py-3 text-teak-muted">{p.category_name || '—'}</td>
                           <td className="px-3 py-3 font-semibold text-teak">
-                            {formatProductPrice(p)}
+                            {Number(p.price) <= 0 && !(p.variants?.some((v) => Number(v.price) > 0)) ? (
+                              <span className="rounded-full bg-[#FFF9DB] px-2.5 py-0.5 text-xs font-bold text-[#1F2937]">
+                                Enquiry Only
+                              </span>
+                            ) : (
+                              formatProductPrice(p)
+                            )}
                           </td>
                           <td className="px-3 py-3 text-sm text-teak-muted">
                             {p.weight}
@@ -383,11 +497,16 @@ export default function AdminDashboardPage() {
                               </button>
                               <button
                                 type="button"
+                                disabled={deletingProductId === p.id}
                                 onClick={() => handleDeleteProduct(p)}
-                                className="rounded-lg p-2 text-teak-muted hover:bg-pta-red-light hover:text-pta-red"
+                                className="rounded-lg p-2 text-teak-muted hover:bg-pta-red-light hover:text-pta-red disabled:opacity-50"
                                 aria-label="Delete product"
                               >
-                                <Trash2 className="h-4 w-4" />
+                                {deletingProductId === p.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin text-pta-red" />
+                                ) : (
+                                  <Trash2 className="h-4 w-4" />
+                                )}
                               </button>
                             </div>
                           </td>
@@ -425,6 +544,8 @@ export default function AdminDashboardPage() {
                           <img
                             src={resolveMediaUrl(c.image_url)}
                             alt={c.name}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover"
                           />
                         )}
@@ -455,11 +576,16 @@ export default function AdminDashboardPage() {
                           </button>
                           <button
                             type="button"
+                            disabled={deletingCategoryId === c.id}
                             onClick={() => handleDeleteCategory(c)}
-                            className="inline-flex items-center gap-1 rounded-full border border-teak/15 bg-white px-3 py-1.5 text-sm font-semibold hover:border-pta-red hover:text-pta-red"
+                            className="inline-flex items-center gap-1 rounded-full border border-teak/15 bg-white px-3 py-1.5 text-sm font-semibold hover:border-pta-red hover:text-pta-red disabled:opacity-50"
                           >
-                            <Trash2 className="h-3 w-3" />
-                            Delete
+                            {deletingCategoryId === c.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin text-pta-red" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                            {deletingCategoryId === c.id ? 'Deleting...' : 'Delete'}
                           </button>
                         </div>
                       </div>
@@ -570,10 +696,21 @@ export default function AdminDashboardPage() {
         <CategoryFormModal
           modal={categoryModal}
           onClose={() => setCategoryModal(null)}
-          onSaved={(msg) => {
+          onSaved={(msg, savedCat, isEdit) => {
             setCategoryModal(null);
-            showToast(msg);
-            loadAll();
+            if (savedCat) {
+              setCategories((prev) =>
+                isEdit
+                  ? prev.map((c) => (c.id === savedCat.id ? savedCat : c))
+                  : [...prev, savedCat].sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+              );
+              if (!isEdit) {
+                setStats((prev) =>
+                  prev ? { ...prev, total_categories: prev.total_categories + 1 } : prev
+                );
+              }
+            }
+            showToast(msg, 'success');
           }}
         />
       )}
@@ -584,10 +721,37 @@ export default function AdminDashboardPage() {
           modal={productModal}
           categories={categories}
           onClose={() => setProductModal(null)}
-          onSaved={(msg) => {
+          onSaved={(msg, savedProduct, isEdit) => {
             setProductModal(null);
-            showToast(msg);
-            loadAll();
+            if (savedProduct) {
+              setProducts((prev) =>
+                isEdit
+                  ? prev.map((p) => (p.id === savedProduct.id ? savedProduct : p))
+                  : [savedProduct, ...prev]
+              );
+              if (!isEdit) {
+                setStats((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        total_products: prev.total_products + 1,
+                        best_sellers_count:
+                          prev.best_sellers_count + (savedProduct.is_best_seller ? 1 : 0),
+                      }
+                    : prev
+                );
+                if (savedProduct.category && savedProduct.is_active) {
+                  setCategories((prev) =>
+                    prev.map((c) =>
+                      c.id === savedProduct.category
+                        ? { ...c, product_count: (c.product_count || 0) + 1 }
+                        : c
+                    )
+                  );
+                }
+              }
+            }
+            showToast(msg, 'success');
           }}
         />
       )}
@@ -683,11 +847,11 @@ function CategoryFormModal({ modal, onClose, onSaved }) {
       if (imageFile) fd.append('image', imageFile);
 
       if (editing) {
-        await api.updateCategory(modal.data.id, fd);
-        onSaved(`Updated category "${name}"`);
+        const saved = await api.updateCategory(modal.data.id, fd);
+        onSaved(`Updated category "${name}"`, saved, true);
       } else {
-        await api.createCategory(fd);
-        onSaved(`Created category "${name}"`);
+        const saved = await api.createCategory(fd);
+        onSaved(`Created category "${name}"`, saved, false);
       }
     } catch (error) {
       setErr(error.message || 'Save failed.');
@@ -786,6 +950,10 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
   const [price, setPrice] = useState(d.price || '');
   const [weight, setWeight] = useState(d.weight || '200g');
   const [stock, setStock] = useState(d.stock ?? 50);
+  const [isVeg, setIsVeg] = useState(d.is_veg ?? true);
+  const [enquiryOnly, setEnquiryOnly] = useState(
+    editing ? Number(d.price || 0) <= 0 && !(d.variants || []).some((v) => Number(v.price) > 0) : false
+  );
   const [isBestSeller, setIsBestSeller] = useState(d.is_best_seller ?? false);
   const [isActive, setIsActive] = useState(d.is_active ?? true);
   const [imageFile, setImageFile] = useState(null);
@@ -885,12 +1053,12 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
       });
 
       const defaultVar = finalVariants.find((v) => v.is_default) || finalVariants[0];
-      const basePrice = defaultVar ? String(defaultVar.price) : String(price || '').trim();
+      const basePrice = enquiryOnly && !defaultVar ? '0.00' : defaultVar ? String(defaultVar.price) : String(price || '').trim();
       const baseWeight = defaultVar ? defaultVar.label : weight || '200g';
       const baseStock = defaultVar ? String(defaultVar.stock) : String(stock ?? 50);
 
-      if (!basePrice || Number(basePrice) <= 0) {
-        throw new Error('Please enter a price for at least one weight (e.g. 200g).');
+      if (!enquiryOnly && (!basePrice || Number(basePrice) <= 0)) {
+        throw new Error('Enter a price for at least one weight (e.g. 200g), or enable "Price on Enquiry".');
       }
 
       const fd = new FormData();
@@ -903,17 +1071,18 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
       fd.append('price', basePrice);
       fd.append('weight', baseWeight);
       fd.append('stock', baseStock);
+      fd.append('is_veg', isVeg ? 'true' : 'false');
       fd.append('is_best_seller', isBestSeller ? 'true' : 'false');
       fd.append('is_active', isActive ? 'true' : 'false');
-      fd.append('variants_json', JSON.stringify(finalVariants));
+      fd.append('variants_json', JSON.stringify(enquiryOnly ? [] : finalVariants));
       if (imageFile) fd.append('image', imageFile);
 
       if (editing) {
-        await api.updateProduct(d.id, fd);
-        onSaved(`Updated "${name}"`);
+        const saved = await api.updateProduct(d.id, fd);
+        onSaved(`Updated "${name}"`, saved, true);
       } else {
-        await api.createProduct(fd);
-        onSaved(`Created "${name}"`);
+        const saved = await api.createProduct(fd);
+        onSaved(`Created "${name}"`, saved, false);
       }
     } catch (error) {
       setErr(error.message || 'Save failed.');
@@ -1117,6 +1286,22 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
         />
 
         <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={isVeg}
+              onChange={(e) => setIsVeg(e.target.checked)}
+            />
+            Vegetarian (uncheck for Non-Veg)
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={enquiryOnly}
+              onChange={(e) => setEnquiryOnly(e.target.checked)}
+            />
+            Price on Enquiry (WhatsApp only)
+          </label>
           <label className="flex items-center gap-2 text-sm font-medium">
             <input
               type="checkbox"

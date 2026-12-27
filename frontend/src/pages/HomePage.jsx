@@ -109,6 +109,7 @@ export default function HomePage() {
                       alt={cat.name}
                       className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110"
                       loading="lazy"
+                      decoding="async"
                     />
                     <div
                       className="absolute inset-0"
@@ -211,12 +212,13 @@ export default function HomePage() {
             className="lg:col-span-6"
           >
             <div className="overflow-hidden rounded-[2rem] shadow-jar ring-1 ring-black/5">
-              <img
-                src="/images/pta-brand.webp"
-                alt="PTA Pickles traditional Kerala preparation with lemon pickle jar and spices"
-                className="h-full w-full object-cover"
-                loading="lazy"
-              />
+                <img
+                  src="/images/pta-brand.webp"
+                  alt="PTA Pickles traditional Kerala preparation with lemon pickle jar and spices"
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
             </div>
           </motion.div>
 
@@ -284,6 +286,7 @@ export default function HomePage() {
                     alt={stage.imageAlt}
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     loading="lazy"
+                    decoding="async"
                   />
                   <span className="absolute left-2.5 top-2.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-pta-yellow text-xs font-bold text-charcoal shadow">
                     {stage.step}
