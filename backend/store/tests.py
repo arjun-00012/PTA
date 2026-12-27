@@ -554,3 +554,64 @@ class StoreAPITests(TestCase):
         media_resp = self.client.get("/media/products/mango-pickle.webp")
         if media_resp.status_code == 200:
             self.assertIn("max-age=", media_resp.get("Cache-Control", ""))
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_live123", RAZORPAY_KEY_SECRET="secret_live123")
+    @patch("store.views.razorpay.Client")
+    def test_free_shipping_test_product_charges_zero_shipping(self, mock_client_cls):
+        mock_client = MagicMock()
+        mock_client.order.create.return_value = {
+            "id": "order_FREE1",
+            "amount": 100,
+            "currency": "INR",
+        }
+        mock_client_cls.return_value = mock_client
+
+        tp = Product.objects.create(
+            category=self.cat_pickles,
+            name="Test Product (₹1)",
+            slug="test-product-1rs",
+            price=Decimal("1.00"),
+            weight="10g",
+            stock=50,
+            free_shipping=True,
+            is_active=True,
+        )
+        # Only free-shipping ₹1 item -> shipping ₹0, total ₹1
+        r1 = self.client.post(
+            "/api/payments/create-order/",
+            {
+                "customer_name": "Tester",
+                "customer_email": "tester@example.com",
+                "customer_phone": "+919747196573",
+                "address_line1": "Beach Road",
+                "city": "Calicut",
+                "state": "Kerala",
+                "pincode": "673001",
+                "items": [{"product_id": tp.id, "quantity": 1}],
+            },
+            format="json",
+        )
+        self.assertEqual(r1.status_code, 201)
+        self.assertEqual(Decimal(r1.json()["shipping_fee"]), Decimal("0.00"))
+        self.assertEqual(Decimal(r1.json()["total_amount"]), Decimal("1.00"))
+
+        # Mixed with normal product -> standard flat ₹60 shipping applies
+        r2 = self.client.post(
+            "/api/payments/create-order/",
+            {
+                "customer_name": "Tester",
+                "customer_email": "tester@example.com",
+                "customer_phone": "+919747196573",
+                "address_line1": "Beach Road",
+                "city": "Calicut",
+                "state": "Kerala",
+                "pincode": "673001",
+                "items": [
+                    {"product_id": tp.id, "quantity": 1},
+                    {"product_id": self.mango.id, "quantity": 1},
+                ],
+            },
+            format="json",
+        )
+        self.assertEqual(r2.status_code, 201)
+        self.assertEqual(Decimal(r2.json()["shipping_fee"]), Decimal("60.00"))

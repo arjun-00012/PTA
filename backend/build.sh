@@ -22,6 +22,31 @@ if Product.objects.count() == 0 or not Product.objects.filter(slug='tender-mango
     Category.objects.filter(slug__in=['pickles', 'dates-fusion', 'garlic-specials']).update(is_active=False)
 else:
     print('v2 catalog already present with', Product.objects.count(), 'products — preserving live Admin edits.')
+    # Ensure the ₹1 free-shipping test product exists once if not yet created.
+    if not Product.objects.filter(slug='test-product-1rs').exists():
+        from decimal import Decimal
+        from store.models import ProductVariant
+        cat = Category.objects.filter(slug='pta-special').first() or Category.objects.first()
+        tp = Product.objects.create(
+            category=cat,
+            name='Test Product (₹1)',
+            slug='test-product-1rs',
+            short_description='Temporary ₹1 test item with zero shipping charge for verifying live Razorpay checkout and order flow.',
+            description='This temporary ₹1 product has Free Shipping enabled so you can manually test live Razorpay checkout, payment verification, webhook sync, and Admin order tracking. Hide or delete it from the Admin Dashboard once testing is complete.',
+            ingredients='Test Item Only (Not a physical shipment)',
+            price=Decimal('1.00'),
+            weight='10g',
+            stock=50,
+            image='categories/cat-pta-special.webp',
+            is_veg=True,
+            free_shipping=True,
+            is_best_seller=False,
+            is_active=True,
+        )
+        ProductVariant.objects.create(
+            product=tp, label='10g', price=Decimal('1.00'), sku='PTA-TEST-1RS', stock=50, is_default=True, is_active=True
+        )
+        print('Created test-product-1rs (₹1, free shipping).')
 "
 
 # Optional initial admin account driven solely by Render env vars (no hardcoded passwords).

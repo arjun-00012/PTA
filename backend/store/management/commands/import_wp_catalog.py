@@ -518,6 +518,7 @@ class Command(BaseCommand):
                 "stock": int(p.get("stock", 50)),
                 "image_source_url": p.get("image_source_url", ""),
                 "is_veg": to_bool(p.get("is_veg"), existing.is_veg if existing else True),
+                "free_shipping": to_bool(p.get("free_shipping"), existing.free_shipping if existing else False),
                 "is_best_seller": to_bool(p.get("is_best_seller"), existing.is_best_seller if existing else False),
                 "is_active": to_bool(p.get("is_active"), True),
             }

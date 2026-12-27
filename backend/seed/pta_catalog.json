@@ -517,6 +517,26 @@
       "is_active": true,
       "clear_variants_if_empty": true,
       "variants": []
+    },
+    {
+      "name": "Test Product (₹1)",
+      "slug": "test-product-1rs",
+      "category_slug": "pta-special",
+      "short_description": "Temporary ₹1 test item with zero shipping charge for verifying live Razorpay checkout and order flow.",
+      "description": "This temporary ₹1 product has Free Shipping enabled so you can manually test live Razorpay checkout, payment verification, webhook sync, and Admin order tracking. Hide or delete it from the Admin Dashboard once testing is complete.",
+      "ingredients": "Test Item Only (Not a physical shipment)",
+      "price": "1.00",
+      "weight": "10g",
+      "stock": 50,
+      "local_image": "categories/cat-pta-special.webp",
+      "image_source_url": "",
+      "is_veg": true,
+      "free_shipping": true,
+      "is_best_seller": false,
+      "is_active": true,
+      "variants": [
+        { "label": "10g", "price": "1.00", "sku": "PTA-TEST-1RS", "stock": 50, "is_default": true }
+      ]
     }
   ]
 }

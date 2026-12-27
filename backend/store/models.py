@@ -91,6 +91,7 @@ class Product(models.Model):
     )
     image_source_url = models.URLField(max_length=500, blank=True)
     is_veg = models.BooleanField(default=True, db_index=True)
+    free_shipping = models.BooleanField(default=False)
     is_best_seller = models.BooleanField(default=False, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)

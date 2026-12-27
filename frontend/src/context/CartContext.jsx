@@ -48,6 +48,7 @@ export function CartProvider({ children }) {
           name: product.name,
           weight,
           unit_price: unitPrice,
+          freeShipping: Boolean(product.free_shipping),
           image_url: product.image_url,
           quantity,
         },
@@ -75,8 +76,9 @@ export function CartProvider({ children }) {
   const summary = useMemo(() => {
     const itemCount = items.reduce((sum, it) => sum + it.quantity, 0);
     const subtotal = items.reduce((sum, it) => sum + it.unit_price * it.quantity, 0);
+    const allFreeShipping = items.length > 0 && items.every((it) => Boolean(it.freeShipping));
     const shippingFee =
-      subtotal === 0
+      subtotal === 0 || allFreeShipping
         ? 0
         : FREE_SHIPPING_THRESHOLD > 0 && subtotal >= FREE_SHIPPING_THRESHOLD
           ? 0

@@ -437,6 +437,11 @@ export default function AdminDashboardPage() {
                                     className={p.is_veg === false ? 'nonveg-mark' : 'veg-mark'}
                                   />
                                   {p.name}
+                                  {p.free_shipping && (
+                                    <span className="rounded-full bg-[#EDF7ED] px-2 py-0.5 text-[11px] font-bold text-[#2E8B31]">
+                                      Free Ship
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[13px] text-teak-muted">
                                   WP ID: {p.wp_product_id || '—'} · /{p.slug}
@@ -951,6 +956,7 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
   const [weight, setWeight] = useState(d.weight || '200g');
   const [stock, setStock] = useState(d.stock ?? 50);
   const [isVeg, setIsVeg] = useState(d.is_veg ?? true);
+  const [freeShipping, setFreeShipping] = useState(d.free_shipping ?? false);
   const [enquiryOnly, setEnquiryOnly] = useState(
     editing ? Number(d.price || 0) <= 0 && !(d.variants || []).some((v) => Number(v.price) > 0) : false
   );
@@ -1072,6 +1078,7 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
       fd.append('weight', baseWeight);
       fd.append('stock', baseStock);
       fd.append('is_veg', isVeg ? 'true' : 'false');
+      fd.append('free_shipping', freeShipping ? 'true' : 'false');
       fd.append('is_best_seller', isBestSeller ? 'true' : 'false');
       fd.append('is_active', isActive ? 'true' : 'false');
       fd.append('variants_json', JSON.stringify(enquiryOnly ? [] : finalVariants));
@@ -1293,6 +1300,14 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
               onChange={(e) => setIsVeg(e.target.checked)}
             />
             Vegetarian (uncheck for Non-Veg)
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={freeShipping}
+              onChange={(e) => setFreeShipping(e.target.checked)}
+            />
+            Free Shipping (₹0 delivery)
           </label>
           <label className="flex items-center gap-2 text-sm font-medium">
             <input

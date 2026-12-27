@@ -213,6 +213,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "image_url",
             "image_source_url",
             "is_veg",
+            "free_shipping",
             "is_best_seller",
             "is_active",
             "variants",

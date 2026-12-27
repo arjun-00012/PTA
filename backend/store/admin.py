@@ -65,6 +65,7 @@ class ProductAdmin(admin.ModelAdmin):
         "name",
         "category",
         "is_veg",
+        "free_shipping",
         "price",
         "weight",
         "stock",
