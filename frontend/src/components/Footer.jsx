@@ -11,6 +11,7 @@ import {
   Store,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { buildWhatsAppChatUrl } from '../lib/api';
 
 const STORE_MAP_URL = 'https://share.google/HyE7sREaEwFWXmWwL';
 const MANUFACTURING_MAP_URL = 'https://share.google/n9a2Rc6ee1n5XWOBQ';
@@ -23,14 +24,18 @@ function MapCard({ href, badge, title, subtitle, icon: Icon, pinColor }) {
       rel="noreferrer"
       className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-[#142843] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[#F4C400]"
     >
-      {/* Subtle stylized street-grid map background */}
       <svg
         viewBox="0 0 320 120"
         preserveAspectRatio="none"
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full opacity-20 transition duration-500 group-hover:opacity-30"
       >
-        <path d="M0 28 H320 M0 68 H320 M0 98 H320 M52 0 V120 M140 0 V120 M230 0 V120 M285 0 V120" stroke="#93C5FD" strokeWidth="1.5" fill="none" />
+        <path
+          d="M0 28 H320 M0 68 H320 M0 98 H320 M52 0 V120 M140 0 V120 M230 0 V120 M285 0 V120"
+          stroke="#93C5FD"
+          strokeWidth="1.5"
+          fill="none"
+        />
         <path d="M0 84 Q110 42 195 62 T320 20" stroke="#F4C400" strokeWidth="3" fill="none" />
         <circle cx="195" cy="62" r="22" fill="#2E8B31" fillOpacity="0.35" />
       </svg>
@@ -75,9 +80,9 @@ export default function Footer() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* Brand */}
-          <div className="lg:col-span-2">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Brand & Legal Entity */}
+          <div className="sm:col-span-2">
             <div className="flex items-center gap-3">
               <div className="h-14 w-14 overflow-hidden rounded-2xl border-2 border-[#7CB342] bg-white p-1">
                 <img
@@ -88,19 +93,24 @@ export default function Footer() {
               </div>
               <div>
                 <div className="font-display text-2xl font-bold text-white">PTA Pickles</div>
-                <div className="text-sm font-bold uppercase tracking-[0.18em] text-[#F4C400]">
-                  Pure &amp; Tasty · Calicut, Kerala
+                <div className="text-sm font-bold uppercase tracking-[0.14em] text-[#F4C400]">
+                  PTA Food Products · Calicut
                 </div>
               </div>
             </div>
             <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-200/85">
-              Trusted pickle brand from Calicut with over 30 years of experience in traditional
-              Kerala pickle making. Founded by Abdusamad PT with a commitment to pure ingredients,
-              hygienic preparation, and authentic Malabar flavor in every jar.
+              Trusted Kerala pickle brand from Calicut with over 30 years of traditional
+              pickle-making experience. Founded by Abdusamad PT. All prices listed in{' '}
+              <strong>INR (₹)</strong> with a flat ₹60 shipping charge across India.
             </p>
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#7CB342]/40 bg-[#2E8B31]/25 px-3.5 py-1.5 text-sm font-semibold text-white">
-              <ShieldCheck className="h-4 w-4 text-[#F4C400]" />
-              100% Pure Vegetarian · Secured by Razorpay
+            <div className="mt-5 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#7CB342]/40 bg-[#2E8B31]/25 px-3.5 py-1.5 text-sm font-semibold text-white">
+                <ShieldCheck className="h-4 w-4 text-[#F4C400]" />
+                100% Pure Vegetarian
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-[#F4C400]">
+                Secured by Razorpay
+              </span>
             </div>
           </div>
 
@@ -120,8 +130,13 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/products?category=pickles" className="transition hover:text-[#F4C400]">
-                  Traditional Pickles
+                <Link to="/about" className="transition hover:text-[#F4C400]">
+                  About Us
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="transition hover:text-[#F4C400]">
+                  Contact Us
                 </Link>
               </li>
               <li>
@@ -141,6 +156,34 @@ export default function Footer() {
                   </Link>
                 </li>
               )}
+            </ul>
+          </div>
+
+          {/* Policies & Legal (Razorpay Compliance Links) */}
+          <div>
+            <h3 className="font-display text-base font-semibold text-white">Policies &amp; Legal</h3>
+            <div className="mt-2 h-0.5 w-10 rounded-full bg-[#F4C400]" />
+            <ul className="mt-4 space-y-2.5 text-sm text-slate-200/85">
+              <li>
+                <Link to="/privacy-policy" className="transition hover:text-[#F4C400]">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/terms" className="transition hover:text-[#F4C400]">
+                  Terms &amp; Conditions
+                </Link>
+              </li>
+              <li>
+                <Link to="/refund-policy" className="transition hover:text-[#F4C400]">
+                  Cancellation &amp; Refund Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/shipping-policy" className="transition hover:text-[#F4C400]">
+                  Shipping &amp; Delivery Policy
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -164,7 +207,7 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="https://wa.me/919747196573"
+                  href={buildWhatsAppChatUrl()}
                   target="_blank"
                   rel="noreferrer"
                   className="flex items-center gap-2.5 transition hover:text-[#F4C400]"
@@ -218,23 +261,11 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/15 pt-6 text-sm text-slate-300/80 md:flex-row">
-          <p>© {new Date().getFullYear()} PTA Pickles · PTA Food Products. All rights reserved.</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-sm">
-            <Link to="/privacy-policy" className="transition hover:text-[#F4C400]">
-              Privacy Policy
-            </Link>
-            <Link to="/refund-policy" className="transition hover:text-[#F4C400]">
-              Refund Policy
-            </Link>
-            <Link to="/shipping-policy" className="transition hover:text-[#F4C400]">
-              Shipping Policy
-            </Link>
-            <Link to="/terms" className="transition hover:text-[#F4C400]">
-              Terms
-            </Link>
-          </div>
-          <p className="font-medium text-[#F4C400]">Handcrafted in Calicut</p>
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-sm text-slate-300/80 md:flex-row">
+          <p>© {new Date().getFullYear()} PTA Food Products (PTA Pickles). All rights reserved.</p>
+          <p className="text-center text-slate-300/75">
+            Payments processed securely in INR via Razorpay · Mon–Sat, 9 AM–7 PM IST
+          </p>
         </div>
       </div>
     </footer>

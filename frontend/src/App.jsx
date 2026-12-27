@@ -113,8 +113,11 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route path="/about" element={<LegalPage type="about" />} />
+                  <Route path="/contact" element={<LegalPage type="contact" />} />
                   <Route path="/privacy-policy" element={<LegalPage type="privacy" />} />
                   <Route path="/refund-policy" element={<LegalPage type="refund" />} />
+                  <Route path="/cancellation-policy" element={<LegalPage type="refund" />} />
                   <Route path="/shipping-policy" element={<LegalPage type="shipping" />} />
                   <Route path="/terms" element={<LegalPage type="terms" />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
