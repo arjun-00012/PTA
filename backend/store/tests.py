@@ -452,3 +452,42 @@ class StoreAPITests(TestCase):
         self.assertEqual(Decimal(d2["price"]), Decimal("45.00"))
         self.assertTrue(d2["variants"][0]["is_default"])
         self.assertFalse(d2["variants"][1]["is_default"])
+
+    def test_multiple_simultaneous_independent_jwt_logins(self):
+        # Register two customers concurrently alongside admin
+        c1 = self.client.post(
+            "/api/auth/register/",
+            {
+                "username": "tabuser1",
+                "email": "tab1@example.com",
+                "password": "TabPassword1!",
+            },
+            format="json",
+        ).json()["access"]
+        c2 = self.client.post(
+            "/api/auth/register/",
+            {
+                "username": "tabuser2",
+                "email": "tab2@example.com",
+                "password": "TabPassword2!",
+            },
+            format="json",
+        ).json()["access"]
+        adm = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        ).json()["access"]
+
+        # All three tokens remain independently valid at the exact same time
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {c1}")
+        self.assertEqual(self.client.get("/api/auth/me/").json()["username"], "tabuser1")
+        self.assertEqual(self.client.get("/api/admin/stats/").status_code, 403)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {c2}")
+        self.assertEqual(self.client.get("/api/auth/me/").json()["username"], "tabuser2")
+        self.assertEqual(self.client.get("/api/admin/stats/").status_code, 403)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {adm}")
+        self.assertEqual(self.client.get("/api/auth/me/").json()["username"], "testadmin")
+        self.assertEqual(self.client.get("/api/admin/stats/").status_code, 200)

@@ -155,11 +155,10 @@ if render_host:
 if frontend_url and frontend_url.startswith("https://"):
     CSRF_TRUSTED_ORIGINS.append(frontend_url)
 
-# Django REST Framework
+# Django REST Framework (JWT-only so browser cookies from Django Admin never leak into API tabs)
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.AllowAny",

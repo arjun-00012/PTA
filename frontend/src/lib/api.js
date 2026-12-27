@@ -67,20 +67,27 @@ export function buildWhatsAppProductEnquiryUrl(product, variant = null, quantity
 const ACCESS_TOKEN_KEY = 'pta_access_token';
 const REFRESH_TOKEN_KEY = 'pta_refresh_token';
 
+// Use sessionStorage so every browser tab has its own independent login session.
+// This lets an Admin stay logged in on one tab while Customers log in on other tabs.
 export function getAccessToken() {
-  return localStorage.getItem(ACCESS_TOKEN_KEY);
+  return sessionStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
 export function getRefreshToken() {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+  return sessionStorage.getItem(REFRESH_TOKEN_KEY);
 }
 
 export function setTokens({ access, refresh }) {
-  if (access) localStorage.setItem(ACCESS_TOKEN_KEY, access);
-  if (refresh) localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+  if (access) sessionStorage.setItem(ACCESS_TOKEN_KEY, access);
+  if (refresh) sessionStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+  // Clean up any legacy shared localStorage tokens so tabs never collide.
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
 }
 
 export function clearTokens() {
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+  sessionStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
 }
@@ -111,21 +118,36 @@ export function formatProductPrice(product) {
   return formatINR(min);
 }
 
+// Prevent parallel requests from racing on token refresh with ROTATE_REFRESH_TOKENS=True
+let activeRefreshPromise = null;
+
 async function refreshAccessToken() {
+  if (activeRefreshPromise) return activeRefreshPromise;
   const refresh = getRefreshToken();
   if (!refresh) return null;
-  const resp = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh }),
-  });
-  if (!resp.ok) {
-    clearTokens();
-    return null;
-  }
-  const data = await resp.json();
-  setTokens(data);
-  return data.access;
+
+  activeRefreshPromise = (async () => {
+    try {
+      const resp = await fetch(`${API_BASE_URL}/api/auth/token/refresh/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh }),
+      });
+      if (!resp.ok) {
+        clearTokens();
+        return null;
+      }
+      const data = await resp.json();
+      setTokens(data);
+      return data.access;
+    } catch {
+      return null;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
 }
 
 export async function apiRequest(path, options = {}) {
@@ -164,11 +186,14 @@ export async function apiRequest(path, options = {}) {
   const data = contentType.includes('application/json') ? await resp.json() : null;
 
   if (!resp.ok) {
-    const err = new Error(
+    let message =
       data?.detail ||
-        (data && typeof data === 'object' ? Object.values(data).flat().join(' ') : '') ||
-        `Request failed (${resp.status})`
-    );
+      (data && typeof data === 'object' ? Object.values(data).flat().join(' ') : '') ||
+      `Request failed (${resp.status})`;
+    if (path === '/api/auth/token/' && resp.status === 401) {
+      message = 'Invalid username or password. Please try again.';
+    }
+    const err = new Error(message);
     err.status = resp.status;
     err.data = data;
     throw err;

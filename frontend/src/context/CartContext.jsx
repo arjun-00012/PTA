@@ -11,7 +11,7 @@ function makeItemKey(productId, variantId) {
 export function CartProvider({ children }) {
   const [items, setItems] = useState(() => {
     try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      const saved = sessionStorage.getItem(CART_STORAGE_KEY);
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -20,7 +20,8 @@ export function CartProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+    sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+    localStorage.removeItem(CART_STORAGE_KEY);
   }, [items]);
 
   const addItem = (product, variant = null, quantity = 1) => {

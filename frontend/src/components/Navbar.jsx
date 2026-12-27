@@ -34,7 +34,7 @@ const NAV_LINKS = [
 ];
 
 export default function Navbar() {
-  const { itemCount, openCart } = useCart();
+  const { itemCount, openCart, clearCart } = useCart();
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -63,6 +63,7 @@ export default function Navbar() {
 
   const handleLogout = () => {
     logout();
+    clearCart();
     setSidebarOpen(false);
     navigate('/');
   };

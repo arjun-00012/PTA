@@ -10,6 +10,9 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let active = true;
     async function hydrate() {
+      // Remove any legacy shared localStorage tokens left over from older versions.
+      localStorage.removeItem('pta_access_token');
+      localStorage.removeItem('pta_refresh_token');
       if (!getAccessToken()) {
         if (active) setLoading(false);
         return;
