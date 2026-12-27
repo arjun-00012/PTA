@@ -85,10 +85,19 @@ _is_neon = "neon.tech" in _db_url.lower()
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=0 if _is_neon else 600,
+        conn_max_age=60,
         conn_health_checks=True,
         ssl_require=_is_neon,
     )
+}
+
+# Fast in-process cache for public catalog GET responses (invalidated automatically on every admin/model write)
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "pta-pickles-cache",
+        "TIMEOUT": 120,
+    }
 }
 
 AUTH_PASSWORD_VALIDATORS = [

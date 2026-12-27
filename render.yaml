@@ -5,7 +5,7 @@ services:
     plan: free
     rootDir: backend
     buildCommand: "bash build.sh"
-    startCommand: "gunicorn pta_backend.wsgi:application"
+    startCommand: "gunicorn pta_backend.wsgi:application --workers 2 --threads 4 --timeout 60 --keep-alive 5"
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.1

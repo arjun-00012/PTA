@@ -15,7 +15,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { api, formatINR } from '../lib/api';
+import { api, formatINR, formatISTDateTime } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
 const EMPTY_ADDRESS = {
@@ -412,11 +412,7 @@ export default function ProfilePage() {
                             {formatINR(order.total_amount)}
                           </div>
                           <div className="text-xs text-[#4B5563]">
-                            {new Date(order.created_at).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
+                            {order.created_at_ist || formatISTDateTime(order.created_at)}
                           </div>
                         </div>
                       </div>

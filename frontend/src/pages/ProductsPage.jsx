@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import ProductDetailModal from '../components/ProductDetailModal';
-import { api } from '../lib/api';
+import { api, getCachedCatalogSync } from '../lib/api';
 
 const SORT_OPTIONS = [
   { value: '-is_best_seller,name', label: 'Featured' },
@@ -14,41 +14,81 @@ const SORT_OPTIONS = [
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState(null);
-
+  const initialCats = getCachedCatalogSync('/api/categories/');
   const activeCategory = searchParams.get('category') || '';
   const initialSearch = searchParams.get('search') || '';
   const [searchText, setSearchText] = useState(initialSearch);
   const [sortBy, setSortBy] = useState('-is_best_seller,name');
   const [onlyBestSellers, setOnlyBestSellers] = useState(false);
 
+  const buildInitialQs = () => {
+    const qs = new URLSearchParams();
+    if (activeCategory) qs.set('category', activeCategory);
+    if (initialSearch.trim()) qs.set('search', initialSearch.trim());
+    if (sortBy) qs.set('ordering', sortBy);
+    return `/api/products/?${qs.toString()}`;
+  };
+  const initialProds = getCachedCatalogSync(buildInitialQs());
+
+  const [categories, setCategories] = useState(Array.isArray(initialCats) ? initialCats : []);
+  const [products, setProducts] = useState(Array.isArray(initialProds) ? initialProds : []);
+  const [loading, setLoading] = useState(!Array.isArray(initialProds));
+  const [error, setError] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
   useEffect(() => {
-    api.getCategories().then((cats) => setCategories(Array.isArray(cats) ? cats : [])).catch(() => {});
+    let active = true;
+    api
+      .getCategories('', {
+        onRefresh: (fresh) => {
+          if (active && Array.isArray(fresh)) setCategories(fresh);
+        },
+      })
+      .then((cats) => {
+        if (active) setCategories(Array.isArray(cats) ? cats : []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
+    let active = true;
+    const qs = new URLSearchParams();
+    if (activeCategory) qs.set('category', activeCategory);
+    if (searchText.trim()) qs.set('search', searchText.trim());
+    if (onlyBestSellers) qs.set('best_seller', 'true');
+    if (sortBy) qs.set('ordering', sortBy);
+    const qsStr = qs.toString();
+    const cached = getCachedCatalogSync(`/api/products/?${qsStr}`);
+    if (Array.isArray(cached)) {
+      setProducts(cached);
+      setLoading(false);
+    }
+
     const timer = setTimeout(async () => {
-      setLoading(true);
+      if (!Array.isArray(cached)) setLoading(true);
       setError('');
       try {
-        const qs = new URLSearchParams();
-        if (activeCategory) qs.set('category', activeCategory);
-        if (searchText.trim()) qs.set('search', searchText.trim());
-        if (onlyBestSellers) qs.set('best_seller', 'true');
-        if (sortBy) qs.set('ordering', sortBy);
-        const data = await api.getProducts(qs.toString());
-        setProducts(Array.isArray(data) ? data : []);
+        const data = await api.getProducts(qsStr, {
+          onRefresh: (fresh) => {
+            if (active && Array.isArray(fresh)) setProducts(fresh);
+          },
+        });
+        if (active) setProducts(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError(err.message || 'Could not load products.');
+        if (active && !Array.isArray(cached)) {
+          setError(err.message || 'Could not load products.');
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
-    }, 180);
-    return () => clearTimeout(timer);
+    }, searchText ? 180 : 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [activeCategory, searchText, sortBy, onlyBestSellers]);
 
   const setCategoryFilter = (slug) => {
@@ -171,8 +211,25 @@ export default function ProductsPage() {
 
         {loading ? (
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-96 animate-pulse rounded-3xl bg-white/75" />
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <div
+                key={i}
+                className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-card"
+              >
+                <div className="aspect-square animate-pulse bg-[#FAFAF7]" />
+                <div className="space-y-3 border-t border-gray-100 p-5">
+                  <div className="h-3.5 w-20 animate-pulse rounded bg-[#2E8B31]/20" />
+                  <div className="h-5 w-3/4 animate-pulse rounded bg-gray-200" />
+                  <div className="flex gap-1.5">
+                    <div className="h-7 w-12 animate-pulse rounded-xl bg-gray-100" />
+                    <div className="h-7 w-12 animate-pulse rounded-xl bg-gray-100" />
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="h-6 w-16 animate-pulse rounded bg-gray-200" />
+                    <div className="h-9 w-20 animate-pulse rounded-full bg-[#D32027]/20" />
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         ) : products.length === 0 ? (

@@ -20,6 +20,7 @@ import {
   STANDARD_WEIGHTS,
   api,
   formatINR,
+  formatISTDateTime,
   formatProductPrice,
   normalizeWeightKey,
   resolveMediaUrl,
@@ -43,14 +44,35 @@ const TABS = [
   { id: 'orders', label: 'Orders', icon: ShoppingBag },
 ];
 
+const ADMIN_CACHE_KEY = 'pta_admin_snapshot_v1';
+
+function readAdminSnapshot() {
+  try {
+    const raw = sessionStorage.getItem(ADMIN_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeAdminSnapshot(partial) {
+  try {
+    const prev = readAdminSnapshot() || {};
+    sessionStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify({ ...prev, ...partial, ts: Date.now() }));
+  } catch {
+    // ignore quota errors
+  }
+}
+
 export default function AdminDashboardPage() {
   const { user, logout } = useAuth();
+  const initialSnap = readAdminSnapshot();
   const [activeTab, setActiveTab] = useState('products');
-  const [stats, setStats] = useState(null);
-  const [categories, setCategories] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState(initialSnap?.stats || null);
+  const [categories, setCategories] = useState(Array.isArray(initialSnap?.categories) ? initialSnap.categories : []);
+  const [products, setProducts] = useState(Array.isArray(initialSnap?.products) ? initialSnap.products : []);
+  const [orders, setOrders] = useState(Array.isArray(initialSnap?.orders) ? initialSnap.orders : []);
+  const [loading, setLoading] = useState(!(initialSnap?.products?.length));
   const [refreshing, setRefreshing] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [error, setError] = useState('');
@@ -76,20 +98,39 @@ export default function AdminDashboardPage() {
   const showToast = (msg, type = 'success') => pushNotification(msg, type);
 
   const loadAll = useCallback(async ({ silent = false } = {}) => {
-    if (silent) setRefreshing(true);
+    const snap = readAdminSnapshot();
+    const hasCached = Boolean(snap?.products?.length || snap?.categories?.length);
+    if (silent || hasCached) setRefreshing(true);
     else setLoading(true);
     setError('');
     try {
-      const [s, c, p, o] = await Promise.all([
-        api.getAdminStats(),
-        api.getCategories('include_inactive=true'),
-        api.getProducts('include_inactive=true'),
-        api.getOrders(),
-      ]);
-      setStats(s);
-      setCategories(Array.isArray(c) ? c : []);
-      setProducts(Array.isArray(p) ? p : []);
-      setOrders(Array.isArray(o) ? o : []);
+      // Load primary tab data independently so Products renders immediately without waiting for Orders/Stats
+      const catsReq = api.getCategories('include_inactive=true').then((c) => {
+        const list = Array.isArray(c) ? c : [];
+        setCategories(list);
+        writeAdminSnapshot({ categories: list });
+        return list;
+      });
+      const prodsReq = api.getProducts('include_inactive=true').then((p) => {
+        const list = Array.isArray(p) ? p : [];
+        setProducts(list);
+        writeAdminSnapshot({ products: list });
+        setLoading(false);
+        return list;
+      });
+      const statsReq = api.getAdminStats().then((s) => {
+        setStats(s);
+        writeAdminSnapshot({ stats: s });
+        return s;
+      });
+      const ordersReq = api.getOrders().then((o) => {
+        const list = Array.isArray(o) ? o : [];
+        setOrders(list);
+        writeAdminSnapshot({ orders: list });
+        return list;
+      });
+
+      await Promise.all([catsReq, prodsReq, statsReq, ordersReq]);
     } catch (err) {
       const msg = err.message || 'Failed to load admin data.';
       setError(msg);
@@ -138,7 +179,11 @@ export default function AdminDashboardPage() {
     setDeletingProductId(product.id);
     try {
       await api.deleteProduct(product.id);
-      setProducts((prev) => prev.filter((p) => p.id !== product.id));
+      setProducts((prev) => {
+        const next = prev.filter((p) => p.id !== product.id);
+        writeAdminSnapshot({ products: next });
+        return next;
+      });
       setCategories((prev) =>
         prev.map((c) =>
           c.id === product.category
@@ -173,7 +218,11 @@ export default function AdminDashboardPage() {
     setDeletingCategoryId(cat.id);
     try {
       await api.deleteCategory(cat.id);
-      setCategories((prev) => prev.filter((c) => c.id !== cat.id));
+      setCategories((prev) => {
+        const next = prev.filter((c) => c.id !== cat.id);
+        writeAdminSnapshot({ categories: next });
+        return next;
+      });
       setProducts((prev) =>
         prev.map((p) =>
           p.category === cat.id ? { ...p, category: null, category_name: '', category_slug: '' } : p
@@ -316,9 +365,27 @@ export default function AdminDashboardPage() {
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center py-24 text-teak-muted">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Loading store dashboard...
+          <div className="mt-8 rounded-3xl border border-teak/10 bg-white p-5 shadow-card sm:p-6">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="h-6 w-40 animate-pulse rounded-lg bg-gray-200" />
+              <div className="h-9 w-32 animate-pulse rounded-full bg-[#D32027]/20" />
+            </div>
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-[#FAFAF7] p-3"
+                >
+                  <div className="h-12 w-12 shrink-0 animate-pulse rounded-xl bg-gray-200" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-48 animate-pulse rounded bg-gray-200" />
+                    <div className="h-3 w-32 animate-pulse rounded bg-gray-100" />
+                  </div>
+                  <div className="hidden h-5 w-20 animate-pulse rounded bg-gray-200 sm:block" />
+                  <div className="h-7 w-20 animate-pulse rounded-full bg-[#2E8B31]/20" />
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="mt-8">
@@ -633,6 +700,9 @@ export default function AdminDashboardPage() {
                                 }`}
                               >
                                 {order.payment_status}
+                              </span>
+                              <span className="text-xs font-medium text-teak-muted">
+                                {order.created_at_ist || formatISTDateTime(order.created_at)}
                               </span>
                             </div>
                             <div className="mt-1 text-sm text-teak-muted">

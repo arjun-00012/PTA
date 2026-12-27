@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   AlertCircle,
@@ -13,7 +13,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
-import { RAZORPAY_KEY_ID, api, formatINR, resolveMediaUrl } from '../lib/api';
+import { RAZORPAY_KEY_ID, api, formatINR, formatISTDateTime, resolveMediaUrl } from '../lib/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -89,6 +89,75 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [pendingPayment, setPendingPayment] = useState(null); // { order_id, order_number, razorpay_order_id }
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  const pollTimerRef = useRef(null);
+  const rzpInstanceRef = useRef(null);
+  const finalizedRef = useRef(false);
+
+  const stopPolling = () => {
+    if (pollTimerRef.current) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopPolling();
+  }, []);
+
+  const finalizeConfirmedOrder = (order) => {
+    if (finalizedRef.current) return;
+    finalizedRef.current = true;
+    stopPolling();
+    try {
+      rzpInstanceRef.current?.close?.();
+    } catch {
+      // ignore if modal already closed
+    }
+    rzpInstanceRef.current = null;
+    setPendingPayment(null);
+    setConfirmedOrder(order);
+    clearCart();
+    setSubmitting(false);
+  };
+
+  const checkStatusOnce = async (target, { manual = false } = {}) => {
+    if (!target?.order_id || !target?.razorpay_order_id || finalizedRef.current) return false;
+    if (manual) {
+      setCheckingStatus(true);
+      setError('');
+    }
+    try {
+      const res = await api.getPaymentStatus(target.order_id, target.razorpay_order_id);
+      if (res?.paid && res?.order) {
+        finalizeConfirmedOrder(res.order);
+        return true;
+      }
+      if (manual) {
+        setNotice(
+          res?.payment_status === 'authorized'
+            ? `Payment authorized for ${target.order_number} and awaiting capture. Please tap Check Status again in a few seconds.`
+            : `We have not received payment confirmation for ${target.order_number} yet. If money was debited, wait 10–15 seconds and tap Check Payment Status again.`
+        );
+      }
+    } catch {
+      if (manual) {
+        setError('Could not verify payment status right now. Please try again in a moment.');
+      }
+    } finally {
+      if (manual) setCheckingStatus(false);
+    }
+    return false;
+  };
+
+  const startPolling = (target) => {
+    stopPolling();
+    pollTimerRef.current = window.setInterval(() => {
+      checkStatusOnce(target);
+    }, 3000);
+  };
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -212,6 +281,13 @@ export default function CheckoutPage() {
       };
 
       const orderData = await api.createRazorpayOrder(orderPayload);
+      finalizedRef.current = false;
+      const target = {
+        order_id: orderData.order_id,
+        order_number: orderData.order_number,
+        razorpay_order_id: orderData.razorpay_order_id,
+      };
+      setPendingPayment(target);
 
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded) {
@@ -246,27 +322,39 @@ export default function CheckoutPage() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
-            setConfirmedOrder(verification.order);
-            clearCart();
+            finalizeConfirmedOrder(verification.order);
           } catch (verifyErr) {
-            setError(verifyErr.message || 'Payment verification failed.');
-          } finally {
-            setSubmitting(false);
+            // Fall back to checking server status in case webhook already finalized it
+            const ok = await checkStatusOnce(target);
+            if (!ok) {
+              setError(verifyErr.message || 'Payment verification failed.');
+              setSubmitting(false);
+            }
           }
         },
         modal: {
           ondismiss: () => {
+            if (finalizedRef.current) return;
             setSubmitting(false);
-            setNotice('Payment window closed before completion. You can retry whenever ready.');
+            setNotice(
+              `If you already completed UPI payment for order ${orderData.order_number}, keep this page open — we are checking automatically, or tap "Check Payment Status" below.`
+            );
+            // Keep polling for a bit in case the user just scanned the QR before closing the popup
+            checkStatusOnce(target);
           },
         },
       });
 
+      rzpInstanceRef.current = rzp;
+
       rzp.on('payment.failed', (failure) => {
+        stopPolling();
         setError(failure.error?.description || 'Razorpay payment failed. Please try again.');
         setSubmitting(false);
       });
 
+      // Start polling immediately so desktop UPI QR scans confirm automatically even if JS handler lags
+      startPolling(target);
       rzp.open();
     } catch (err) {
       if (err.status === 503 && err.data?.razorpay_configured === false) {
@@ -297,6 +385,12 @@ export default function CheckoutPage() {
             <div className="flex justify-between py-1">
               <span className="text-[#4B5563]">Order Number</span>
               <span className="font-bold text-[#1F2937]">{confirmedOrder.order_number}</span>
+            </div>
+            <div className="flex justify-between py-1">
+              <span className="text-[#4B5563]">Order Time (IST)</span>
+              <span className="font-medium text-[#1F2937]">
+                {confirmedOrder.created_at_ist || formatISTDateTime(confirmedOrder.created_at)}
+              </span>
             </div>
             <div className="flex justify-between py-1">
               <span className="text-[#4B5563]">Payment ID</span>
@@ -466,9 +560,22 @@ export default function CheckoutPage() {
               )}
 
               {notice && (
-                <div className="flex items-start gap-2.5 rounded-2xl border border-[#F4C400]/60 bg-[#FFF9DB] p-3.5 text-sm text-[#1F2937]">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D4A900]" />
-                  <span>{notice}</span>
+                <div className="space-y-3 rounded-2xl border border-[#F4C400]/60 bg-[#FFF9DB] p-4 text-sm text-[#1F2937]">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D4A900]" />
+                    <span>{notice}</span>
+                  </div>
+                  {pendingPayment && (
+                    <button
+                      type="button"
+                      disabled={checkingStatus}
+                      onClick={() => checkStatusOnce(pendingPayment, { manual: true })}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#2E8B31] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#226B25] disabled:opacity-60"
+                    >
+                      {checkingStatus && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {checkingStatus ? 'Checking Razorpay...' : "I've Paid — Check Payment Status"}
+                    </button>
+                  )}
                 </div>
               )}
 

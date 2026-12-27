@@ -7,12 +7,21 @@ Razorpay webhooks are never blocked by transient mail/WhatsApp errors.
 
 import logging
 import urllib.parse
+from zoneinfo import ZoneInfo
 
 import requests
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def format_order_time_ist(dt) -> str:
+    if not dt:
+        return "—"
+    return timezone.localtime(dt, IST).strftime("%d %b %Y, %I:%M %p IST")
 
 
 def build_whatsapp_order_summary(order) -> str:
@@ -20,8 +29,10 @@ def build_whatsapp_order_summary(order) -> str:
         f"- {it.product_name} ({it.weight}) x {it.quantity} = ₹{it.line_total}"
         for it in order.items.all()
     )
+    order_time = format_order_time_ist(order.created_at)
     return (
         f"New Paid Order: {order.order_number}\n"
+        f"Time: {order_time}\n"
         f"Customer: {order.customer_name} ({order.customer_phone})\n"
         f"Total: ₹{order.total_amount}\n"
         f"Payment ID: {order.razorpay_payment_id or '—'}\n"
@@ -131,11 +142,13 @@ def send_order_paid_notifications(order):
         f"Phone: {order.customer_phone}"
     )
 
+    order_time_ist = format_order_time_ist(order.created_at)
     customer_subject = f"Order Confirmed: {order.order_number} — PTA Pickles"
     customer_text = (
         f"Hi {order.customer_name},\n\n"
         f"Thank you for ordering from PTA Pickles! Your payment is confirmed.\n"
         f"Order Number: {order.order_number}\n"
+        f"Order Time: {order_time_ist}\n"
         f"Razorpay Payment ID: {order.razorpay_payment_id or '—'}\n\n"
         f"Items:\n{rows_text}\n\n"
         f"Subtotal: ₹{order.subtotal}\n"
@@ -163,7 +176,7 @@ def send_order_paid_notifications(order):
         </table>
         <p style="font-size:14px;margin:4px 0"><strong>Subtotal:</strong> ₹{order.subtotal} &nbsp;|&nbsp; <strong>Shipping:</strong> ₹{order.shipping_fee}</p>
         <p style="font-size:16px;color:#D32027;margin:6px 0"><strong>Total Paid: ₹{order.total_amount}</strong></p>
-        <p style="font-size:12px;color:#4B5563">Payment ID: {order.razorpay_payment_id or '—'}</p>
+        <p style="font-size:12px;color:#4B5563">Order Time: {order_time_ist} &nbsp;|&nbsp; Payment ID: {order.razorpay_payment_id or '—'}</p>
         <div style="margin-top:16px;padding:12px;background:#EDF7ED;border-radius:8px;font-size:13px">
           <strong style="color:#2E8B31">Delivery Address</strong><br/>
           {address_text.replace(chr(10), '<br/>')}

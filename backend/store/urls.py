@@ -9,6 +9,7 @@ from .views import (
     SavedAddressViewSet,
     admin_stats,
     auth_me,
+    check_razorpay_payment_status,
     create_razorpay_order,
     health_check,
     my_orders,
@@ -35,6 +36,7 @@ urlpatterns = [
     path("admin/stats/", admin_stats, name="admin_stats"),
     path("payments/create-order/", create_razorpay_order, name="create_razorpay_order"),
     path("payments/verify/", verify_razorpay_payment, name="verify_razorpay_payment"),
+    path("payments/status/<int:order_id>/", check_razorpay_payment_status, name="check_razorpay_payment_status"),
     path("payments/webhook/", razorpay_webhook, name="razorpay_webhook"),
     path("", include(router.urls)),
 ]

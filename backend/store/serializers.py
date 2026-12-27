@@ -353,12 +353,13 @@ class OrderItemSerializer(serializers.ModelSerializer):
         ]
 
 
-from .notifications import build_admin_whatsapp_link
+from .notifications import build_admin_whatsapp_link, format_order_time_ist
 
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     whatsapp_alert_url = serializers.SerializerMethodField()
+    created_at_ist = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -389,6 +390,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "whatsapp_alert_url",
             "items",
             "created_at",
+            "created_at_ist",
             "updated_at",
         ]
         read_only_fields = [
@@ -402,8 +404,12 @@ class OrderSerializer(serializers.ModelSerializer):
             "razorpay_signature",
             "whatsapp_alert_url",
             "created_at",
+            "created_at_ist",
             "updated_at",
         ]
+
+    def get_created_at_ist(self, obj):
+        return format_order_time_ist(obj.created_at)
 
     def get_whatsapp_alert_url(self, obj):
         request = self.context.get("request")

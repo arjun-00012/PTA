@@ -2,6 +2,7 @@ from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -12,6 +13,7 @@ User = get_user_model()
 
 class StoreAPITests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         self.admin = User.objects.create_superuser(
             username="testadmin",
@@ -615,3 +617,39 @@ class StoreAPITests(TestCase):
         )
         self.assertEqual(r2.status_code, 201)
         self.assertEqual(Decimal(r2.json()["shipping_fee"]), Decimal("60.00"))
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_live123", RAZORPAY_KEY_SECRET="secret_live123")
+    @patch("store.views.razorpay.Client")
+    def test_payment_status_endpoint_confirms_qr_payment_via_razorpay_api(self, mock_client_cls):
+        mock_client = MagicMock()
+        mock_client.order.payments.return_value = {
+            "items": [{"id": "pay_QR777", "status": "captured", "amount": 100}]
+        }
+        mock_client_cls.return_value = mock_client
+
+        order = Order.objects.create(
+            customer_name="QR Buyer",
+            customer_email="qr@example.com",
+            customer_phone="+919747196573",
+            address_line1="Beach Road",
+            city="Calicut",
+            state="Kerala",
+            pincode="673001",
+            subtotal=Decimal("1.00"),
+            shipping_fee=Decimal("0.00"),
+            total_amount=Decimal("1.00"),
+            razorpay_order_id="order_QR123",
+            payment_status="created",
+        )
+
+        # Wrong razorpay_order_id must return 404
+        bad = self.client.get(f"/api/payments/status/{order.id}/?razorpay_order_id=order_WRONG")
+        self.assertEqual(bad.status_code, 404)
+
+        # Matching ID queries Razorpay API, marks order paid idempotently, returns confirmed order
+        ok = self.client.get(f"/api/payments/status/{order.id}/?razorpay_order_id=order_QR123")
+        self.assertEqual(ok.status_code, 200)
+        self.assertTrue(ok.json()["paid"])
+        self.assertEqual(ok.json()["order"]["razorpay_payment_id"], "pay_QR777")
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "paid")

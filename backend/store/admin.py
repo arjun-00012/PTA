@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.utils.html import format_html
 
+from .notifications import format_order_time_ist
+
 from .models import (
     Category,
     CustomerProfile,
@@ -114,7 +116,7 @@ class OrderAdmin(admin.ModelAdmin):
         "courier_name",
         "tracking_number",
         "razorpay_order_id",
-        "created_at",
+        "created_at_ist",
     )
     list_filter = ("order_status", "payment_status", "state")
     list_editable = ("order_status", "courier_name", "tracking_number")
@@ -129,3 +131,8 @@ class OrderAdmin(admin.ModelAdmin):
     )
     readonly_fields = ("order_number", "subtotal", "shipping_fee", "total_amount", "razorpay_order_id", "razorpay_payment_id", "razorpay_signature", "created_at", "updated_at")
     inlines = [OrderItemInline]
+
+    def created_at_ist(self, obj):
+        return format_order_time_ist(obj.created_at)
+    created_at_ist.short_description = "Order Time (IST)"
+    created_at_ist.admin_order_field = "created_at"

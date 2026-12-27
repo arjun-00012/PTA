@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import razorpay
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse
@@ -211,11 +212,34 @@ class CategoryViewSet(viewsets.ModelViewSet):
             qs = qs.filter(is_active=True)
         return qs
 
+    def list(self, request, *args, **kwargs):
+        is_staff = bool(request.user and request.user.is_authenticated and request.user.is_staff)
+        include_inactive = request.query_params.get("include_inactive") == "true"
+        if is_staff and include_inactive:
+            return super().list(request, *args, **kwargs)
+        cache_key = f"pta:cats:{request.get_full_path()}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+        resp = super().list(request, *args, **kwargs)
+        if resp.status_code == 200:
+            cache.set(cache_key, resp.data, timeout=120)
+        return resp
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
     def perform_destroy(self, instance):
         asset_id = instance.image_asset_id
         instance.delete()
         if asset_id:
             MediaAsset.objects.filter(pk=asset_id).delete()
+        cache.clear()
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -252,11 +276,34 @@ class ProductViewSet(viewsets.ModelViewSet):
 
         return qs
 
+    def list(self, request, *args, **kwargs):
+        is_staff = bool(request.user and request.user.is_authenticated and request.user.is_staff)
+        include_inactive = request.query_params.get("include_inactive") == "true"
+        if is_staff and include_inactive:
+            return super().list(request, *args, **kwargs)
+        cache_key = f"pta:prods:{request.get_full_path()}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+        resp = super().list(request, *args, **kwargs)
+        if resp.status_code == 200:
+            cache.set(cache_key, resp.data, timeout=120)
+        return resp
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
     def perform_destroy(self, instance):
         asset_id = instance.image_asset_id
         instance.delete()
         if asset_id:
             MediaAsset.objects.filter(pk=asset_id).delete()
+        cache.clear()
 
     @action(detail=False, methods=["get"], url_path=r"by-slug/(?P<slug>[-\w]+)")
     def by_slug(self, request, slug=None):
@@ -501,6 +548,85 @@ def verify_razorpay_payment(request):
             "message": "Payment verified and order confirmed.",
             "order": OrderSerializer(order).data,
             "whatsapp_notify_url": build_admin_whatsapp_link(order),
+        }
+    )
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def check_razorpay_payment_status(request, order_id):
+    """Allow desktop checkout (especially UPI QR) to detect paid orders via webhook or Razorpay API."""
+    rzp_order_id = (request.query_params.get("razorpay_order_id") or "").strip()
+    if not rzp_order_id:
+        return Response(
+            {"detail": "razorpay_order_id query parameter is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    order = Order.objects.filter(pk=order_id, razorpay_order_id=rzp_order_id).prefetch_related("items").first()
+    if not order:
+        return Response({"detail": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    if order.payment_status == "paid":
+        return Response(
+            {
+                "paid": True,
+                "payment_status": "paid",
+                "order": OrderSerializer(order).data,
+            }
+        )
+
+    # Fallback: directly ask Razorpay if a payment for this order succeeded (handles missed/delayed webhooks or desktop QR scans)
+    if _razorpay_keys_configured():
+        try:
+            client = _get_razorpay_client()
+            resp = client.order.payments(rzp_order_id)
+            payments = resp.get("items", []) if isinstance(resp, dict) else []
+            for pay in payments:
+                p_status = pay.get("status")
+                p_id = pay.get("id", "")
+                if p_status == "captured" and p_id:
+                    order = _mark_order_paid(order, payment_id=p_id)
+                    return Response(
+                        {
+                            "paid": True,
+                            "payment_status": "paid",
+                            "source": "razorpay_api",
+                            "order": OrderSerializer(order).data,
+                        }
+                    )
+                if p_status == "authorized" and p_id:
+                    # Capture authorized UPI/card payment safely when matching exact order amount
+                    try:
+                        expected_paise = int(Decimal(order.total_amount) * 100)
+                        if int(pay.get("amount", 0)) == expected_paise:
+                            captured = client.payment.capture(p_id, expected_paise)
+                            if captured.get("status") == "captured":
+                                order = _mark_order_paid(order, payment_id=p_id)
+                                return Response(
+                                    {
+                                        "paid": True,
+                                        "payment_status": "paid",
+                                        "source": "razorpay_auto_capture",
+                                        "order": OrderSerializer(order).data,
+                                    }
+                                )
+                    except Exception:
+                        pass
+                    return Response(
+                        {
+                            "paid": False,
+                            "payment_status": "authorized",
+                            "razorpay_payment_id": p_id,
+                        }
+                    )
+        except Exception:
+            pass
+
+    return Response(
+        {
+            "paid": False,
+            "payment_status": order.payment_status,
         }
     )
 

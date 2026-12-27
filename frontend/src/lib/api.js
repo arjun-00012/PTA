@@ -109,6 +109,22 @@ export function formatINR(value) {
   }).format(num);
 }
 
+export function formatISTDateTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const formatted = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(date);
+  return `${formatted} IST`;
+}
+
 export function formatProductPrice(product) {
   const min = Number(product.min_price ?? product.price ?? 0);
   if (min <= 0) return 'Price on Enquiry';
@@ -119,24 +135,79 @@ export function formatProductPrice(product) {
   return formatINR(min);
 }
 
-// Fast in-memory cache for public catalog reads (invalidated immediately on Admin edits).
-const CATALOG_CACHE_TTL_MS = 60 * 1000;
+// Persistent stale-while-revalidate catalog cache so Home & Products paint INSTANTLY
+// on fresh opens/refreshes while always refreshing silently in the background.
+const CATALOG_CACHE_PREFIX = 'pta_catalog_swr_v2:';
+const CATALOG_FRESH_MS = 60 * 1000;
+const CATALOG_MAX_STALE_MS = 24 * 60 * 60 * 1000;
 const catalogCache = new Map();
+
+function readPersistedCatalog(key) {
+  const mem = catalogCache.get(key);
+  if (mem) return mem;
+  try {
+    const raw = localStorage.getItem(CATALOG_CACHE_PREFIX + key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !('data' in parsed)) return null;
+    if (Date.now() - parsed.ts > CATALOG_MAX_STALE_MS) {
+      localStorage.removeItem(CATALOG_CACHE_PREFIX + key);
+      return null;
+    }
+    catalogCache.set(key, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedCatalog(key, data) {
+  const entry = { data, ts: Date.now() };
+  catalogCache.set(key, entry);
+  try {
+    localStorage.setItem(CATALOG_CACHE_PREFIX + key, JSON.stringify(entry));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function getCachedCatalogSync(path) {
+  const hit = readPersistedCatalog(path);
+  return hit ? hit.data : null;
+}
 
 export function clearCatalogCache() {
   catalogCache.clear();
+  try {
+    Object.keys(localStorage).forEach((k) => {
+      if (k.startsWith(CATALOG_CACHE_PREFIX)) localStorage.removeItem(k);
+    });
+  } catch {
+    // ignore
+  }
 }
 
-function cachedCatalogGet(key, fetcher, bypassCache = false) {
+function cachedCatalogGet(key, fetcher, bypassCache = false, { onRefresh } = {}) {
   if (!bypassCache) {
-    const hit = catalogCache.get(key);
-    if (hit && Date.now() - hit.ts < CATALOG_CACHE_TTL_MS) {
+    const hit = readPersistedCatalog(key);
+    if (hit) {
+      const isFresh = Date.now() - hit.ts < CATALOG_FRESH_MS;
+      if (isFresh) {
+        return Promise.resolve(hit.data);
+      }
+      // Return stale data immediately for 0ms paint and refresh silently in background
+      fetcher()
+        .then((fresh) => {
+          writePersistedCatalog(key, fresh);
+          onRefresh?.(fresh);
+        })
+        .catch(() => {});
       return Promise.resolve(hit.data);
     }
   }
   return fetcher().then((data) => {
     if (!bypassCache) {
-      catalogCache.set(key, { data, ts: Date.now() });
+      writePersistedCatalog(key, data);
     }
     return data;
   });
@@ -226,16 +297,16 @@ export async function apiRequest(path, options = {}) {
 }
 
 export const api = {
-  // Public catalog (cached in-memory for instant navigation across Home/Products)
-  getCategories: (params = '') => {
+  // Public catalog (stale-while-revalidate cached in localStorage + memory for instant opens)
+  getCategories: (params = '', opts = {}) => {
     const path = `/api/categories/${params ? `?${params}` : ''}`;
     const bypass = params.includes('include_inactive=true');
-    return cachedCatalogGet(path, () => apiRequest(path), bypass);
+    return cachedCatalogGet(path, () => apiRequest(path), bypass, opts);
   },
-  getProducts: (params = '') => {
+  getProducts: (params = '', opts = {}) => {
     const path = `/api/products/${params ? `?${params}` : ''}`;
     const bypass = params.includes('include_inactive=true');
-    return cachedCatalogGet(path, () => apiRequest(path), bypass);
+    return cachedCatalogGet(path, () => apiRequest(path), bypass, opts);
   },
   getProductBySlug: (slug) => apiRequest(`/api/products/by-slug/${slug}/`),
 
@@ -308,9 +379,13 @@ export const api = {
   updateOrder: (id, payload) =>
     apiRequest(`/api/orders/${id}/`, { method: 'PATCH', body: payload, auth: true }),
 
-  // Razorpay payments
+  // Razorpay payments (send JWT when logged in so orders link to user profile)
   createRazorpayOrder: (payload) =>
-    apiRequest('/api/payments/create-order/', { method: 'POST', body: payload }),
+    apiRequest('/api/payments/create-order/', { method: 'POST', body: payload, auth: true }),
   verifyRazorpayPayment: (payload) =>
-    apiRequest('/api/payments/verify/', { method: 'POST', body: payload }),
+    apiRequest('/api/payments/verify/', { method: 'POST', body: payload, auth: true }),
+  getPaymentStatus: (orderId, razorpayOrderId) =>
+    apiRequest(
+      `/api/payments/status/${orderId}/?razorpay_order_id=${encodeURIComponent(razorpayOrderId)}`
+    ),
 };

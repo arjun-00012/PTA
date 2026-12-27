@@ -11,35 +11,57 @@ import TrustCarouselSection from '../components/TrustCarouselSection';
 import { TREE_TO_BOX_STAGES } from '../components/TreeToBoxHero';
 import ProductCard from '../components/ProductCard';
 import ProductDetailModal from '../components/ProductDetailModal';
-import { api, resolveMediaUrl } from '../lib/api';
+import { api, getCachedCatalogSync, resolveMediaUrl } from '../lib/api';
 
 export default function HomePage() {
-  const [categories, setCategories] = useState([]);
-  const [bestSellers, setBestSellers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const cachedCats = getCachedCatalogSync('/api/categories/');
+  const cachedBest = getCachedCatalogSync('/api/products/?best_seller=true');
+  const [categories, setCategories] = useState(Array.isArray(cachedCats) ? cachedCats : []);
+  const [bestSellers, setBestSellers] = useState(Array.isArray(cachedBest) ? cachedBest : []);
+  const [loading, setLoading] = useState(!(Array.isArray(cachedCats) && Array.isArray(cachedBest)));
+  const [slowWake, setSlowWake] = useState(false);
   const [error, setError] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
 
   useEffect(() => {
     let active = true;
+    const slowTimer = window.setTimeout(() => {
+      if (active) setSlowWake(true);
+    }, 3500);
+
     async function load() {
       try {
         const [cats, best] = await Promise.all([
-          api.getCategories(),
-          api.getProducts('best_seller=true'),
+          api.getCategories('', {
+            onRefresh: (fresh) => {
+              if (active && Array.isArray(fresh)) setCategories(fresh);
+            },
+          }),
+          api.getProducts('best_seller=true', {
+            onRefresh: (fresh) => {
+              if (active && Array.isArray(fresh)) setBestSellers(fresh);
+            },
+          }),
         ]);
         if (!active) return;
         setCategories(Array.isArray(cats) ? cats : []);
         setBestSellers(Array.isArray(best) ? best : []);
       } catch (err) {
-        if (active) setError(err.message || 'Unable to load store catalog.');
+        if (active && categories.length === 0) {
+          setError(err.message || 'Unable to load store catalog.');
+        }
       } finally {
-        if (active) setLoading(false);
+        window.clearTimeout(slowTimer);
+        if (active) {
+          setLoading(false);
+          setSlowWake(false);
+        }
       }
     }
     load();
     return () => {
       active = false;
+      window.clearTimeout(slowTimer);
     };
   }, []);
 
@@ -81,10 +103,26 @@ export default function HomePage() {
           )}
 
           {loading ? (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-72 animate-pulse rounded-3xl bg-sand/70" />
-              ))}
+            <div className="mt-10 space-y-4">
+              {slowWake && (
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#F4C400]/50 bg-[#FFF9DB] px-4 py-1.5 text-xs font-semibold text-[#1F2937]">
+                  <span className="h-2 w-2 animate-ping rounded-full bg-[#2E8B31]" />
+                  Waking store server for fresh pickle stock — just a moment...
+                </div>
+              )}
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="flex h-72 animate-pulse flex-col justify-end rounded-3xl border border-gray-200/80 bg-gradient-to-b from-white to-[#EFECE4] p-6 sm:h-80"
+                  >
+                    <div className="h-5 w-20 rounded-full bg-[#F4C400]/40" />
+                    <div className="mt-3 h-7 w-44 rounded-lg bg-gray-300/70" />
+                    <div className="mt-2 h-4 w-full rounded bg-gray-200/80" />
+                    <div className="mt-1 h-4 w-2/3 rounded bg-gray-200/80" />
+                  </div>
+                ))}
+              </div>
             </div>
           ) : categories.length === 0 ? (
             <div className="mt-8 rounded-3xl border border-dashed border-teak/20 bg-white p-10 text-center text-sm text-teak-muted">
@@ -170,7 +208,25 @@ export default function HomePage() {
           {loading ? (
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="h-96 animate-pulse rounded-3xl bg-white/80" />
+                <div
+                  key={i}
+                  className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-card"
+                >
+                  <div className="aspect-square animate-pulse bg-[#FAFAF7]" />
+                  <div className="space-y-3 border-t border-gray-100 p-5">
+                    <div className="h-3.5 w-20 animate-pulse rounded bg-[#2E8B31]/20" />
+                    <div className="h-5 w-3/4 animate-pulse rounded bg-gray-200" />
+                    <div className="flex gap-1.5">
+                      <div className="h-7 w-12 animate-pulse rounded-xl bg-gray-100" />
+                      <div className="h-7 w-12 animate-pulse rounded-xl bg-gray-100" />
+                      <div className="h-7 w-12 animate-pulse rounded-xl bg-gray-100" />
+                    </div>
+                    <div className="flex items-center justify-between pt-2">
+                      <div className="h-6 w-16 animate-pulse rounded bg-gray-200" />
+                      <div className="h-9 w-20 animate-pulse rounded-full bg-[#D32027]/20" />
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           ) : bestSellers.length === 0 ? (
