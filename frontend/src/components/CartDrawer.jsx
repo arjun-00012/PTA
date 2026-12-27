@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
-import { FREE_SHIPPING_THRESHOLD, formatINR, resolveMediaUrl } from '../lib/api';
+import { FLAT_SHIPPING_FEE, formatINR, resolveMediaUrl } from '../lib/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -18,10 +18,7 @@ export default function CartDrawer() {
     subtotal,
     shippingFee,
     total,
-    remainingForFreeShipping,
   } = useCart();
-
-  const shippingPct = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
 
   return (
     <AnimatePresence>
@@ -60,23 +57,13 @@ export default function CartDrawer() {
               </button>
             </div>
 
-            {/* Free shipping banner */}
+            {/* Flat shipping banner */}
             <div className="border-b border-pta-green/15 bg-pta-green-light px-5 py-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-pta-green-dark">
                 <Truck className="h-4 w-4 shrink-0" />
-                {remainingForFreeShipping > 0 ? (
-                  <span>
-                    Add <strong>{formatINR(remainingForFreeShipping)}</strong> more for free shipping across India.
-                  </span>
-                ) : (
-                  <span className="font-semibold">You unlocked FREE shipping across India!</span>
-                )}
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/80">
-                <div
-                  className="h-full rounded-full bg-pta-green transition-all duration-300"
-                  style={{ width: `${shippingPct}%` }}
-                />
+                <span>
+                  Flat shipping charge of <strong>{formatINR(FLAT_SHIPPING_FEE)}</strong> across India on all orders.
+                </span>
               </div>
             </div>
 

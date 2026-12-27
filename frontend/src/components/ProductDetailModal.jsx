@@ -2,10 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Minus, Plus, ShoppingBag, Star, X } from 'lucide-react';
-import { formatINR, resolveMediaUrl } from '../lib/api';
+import {
+  buildWhatsAppProductEnquiryUrl,
+  formatINR,
+  resolveMediaUrl,
+} from '../lib/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { PENDING_CART_KEY } from '../pages/LoginPage';
+import { WhatsAppIcon } from './FloatingWhatsAppButton';
 
 export default function ProductDetailModal({ product, onClose }) {
   const { addItem } = useCart();
@@ -213,6 +218,16 @@ export default function ProductDetailModal({ product, onClose }) {
                   Add to Cart · {formatINR(currentPrice * quantity)}
                 </button>
               </div>
+
+              <a
+                href={buildWhatsAppProductEnquiryUrl(product, selectedVariant, quantity)}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1EBE5D]"
+              >
+                <WhatsAppIcon className="h-5 w-5" />
+                WhatsApp Enquiry ({selectedVariant?.label || product.weight})
+              </a>
             </div>
           </motion.div>
         </div>

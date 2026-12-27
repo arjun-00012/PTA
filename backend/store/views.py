@@ -327,9 +327,10 @@ def create_razorpay_order(request):
                 }
             )
 
+        threshold = Decimal(settings.FREE_SHIPPING_THRESHOLD)
         shipping_fee = (
             Decimal("0.00")
-            if subtotal >= Decimal(settings.FREE_SHIPPING_THRESHOLD)
+            if threshold > 0 and subtotal >= threshold
             else Decimal(settings.FLAT_SHIPPING_FEE)
         )
         total_amount = subtotal + shipping_fee

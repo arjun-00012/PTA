@@ -49,9 +49,9 @@ services:
       - key: WHATSAPP_ADMIN_PHONE
         value: "919747196573"
       - key: FREE_SHIPPING_THRESHOLD
-        value: "499"
+        value: "0"
       - key: FLAT_SHIPPING_FEE
-        value: "50"
+        value: "60"
       - key: DJANGO_SUPERUSER_USERNAME
         sync: false
       - key: DJANGO_SUPERUSER_EMAIL
@@ -75,6 +75,6 @@ services:
       - key: VITE_RAZORPAY_KEY_ID
         sync: false
       - key: VITE_FREE_SHIPPING_THRESHOLD
-        value: "499"
+        value: "0"
       - key: VITE_FLAT_SHIPPING_FEE
-        value: "50"
+        value: "60"

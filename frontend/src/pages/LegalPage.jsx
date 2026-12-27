@@ -64,7 +64,7 @@ const POLICIES = {
       },
       {
         heading: '3. Shipping Charges',
-        body: 'Orders of ₹499 and above qualify for FREE shipping across India. Orders below ₹499 incur a flat shipping charge of ₹50, displayed clearly before checkout.',
+        body: 'A flat shipping charge of ₹60 applies to all orders across India, displayed clearly before payment at checkout.',
       },
       {
         heading: '4. Tracking Your Order',

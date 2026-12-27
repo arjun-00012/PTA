@@ -78,9 +78,15 @@ export function CartProvider({ children }) {
   const summary = useMemo(() => {
     const itemCount = items.reduce((sum, it) => sum + it.quantity, 0);
     const subtotal = items.reduce((sum, it) => sum + it.unit_price * it.quantity, 0);
-    const shippingFee = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
+    const shippingFee =
+      subtotal === 0
+        ? 0
+        : FREE_SHIPPING_THRESHOLD > 0 && subtotal >= FREE_SHIPPING_THRESHOLD
+          ? 0
+          : FLAT_SHIPPING_FEE;
     const total = subtotal + shippingFee;
-    const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
+    const remainingForFreeShipping =
+      FREE_SHIPPING_THRESHOLD > 0 ? Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal) : 0;
     return { itemCount, subtotal, shippingFee, total, remainingForFreeShipping };
   }, [items]);
 

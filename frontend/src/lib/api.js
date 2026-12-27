@@ -1,7 +1,37 @@
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 export const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID || '';
-export const FREE_SHIPPING_THRESHOLD = Number(import.meta.env.VITE_FREE_SHIPPING_THRESHOLD || 499);
-export const FLAT_SHIPPING_FEE = Number(import.meta.env.VITE_FLAT_SHIPPING_FEE || 50);
+export const FREE_SHIPPING_THRESHOLD = Number(import.meta.env.VITE_FREE_SHIPPING_THRESHOLD ?? 0);
+export const FLAT_SHIPPING_FEE = Number(import.meta.env.VITE_FLAT_SHIPPING_FEE ?? 60);
+export const WHATSAPP_NUMBER = '919747196573';
+
+export function buildWhatsAppChatUrl(
+  message = 'Hello PTA Pickles, I would like to enquire about your products.'
+) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildWhatsAppProductEnquiryUrl(product, variant = null, quantity = 1) {
+  const activeVariant =
+    variant ||
+    product?.variants?.find((v) => v.is_default && v.is_active) ||
+    product?.variants?.[0] ||
+    null;
+  const weight = activeVariant?.label || product?.weight || '';
+  const price = Number(activeVariant?.price ?? product?.price ?? 0);
+  const priceText = formatINR(price);
+  const lines = [
+    'Hello PTA Pickles, I would like to enquire about this product:',
+    '',
+    `Product: ${product?.name || 'Pickle'}`,
+    product?.category_name ? `Category: ${product.category_name}` : null,
+    weight ? `Weight: ${weight}` : null,
+    price > 0 ? `Price: ${priceText}` : null,
+    quantity > 1 ? `Quantity: ${quantity} (Est. ${formatINR(price * quantity)})` : null,
+    '',
+    'Please share availability and ordering details.',
+  ].filter(Boolean);
+  return buildWhatsAppChatUrl(lines.join('\n'));
+}
 
 const ACCESS_TOKEN_KEY = 'pta_access_token';
 const REFRESH_TOKEN_KEY = 'pta_refresh_token';

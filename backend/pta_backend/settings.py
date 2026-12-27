@@ -182,8 +182,8 @@ SIMPLE_JWT = {
 RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
 RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
 RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
-FREE_SHIPPING_THRESHOLD = int(os.getenv("FREE_SHIPPING_THRESHOLD", "499"))
-FLAT_SHIPPING_FEE = int(os.getenv("FLAT_SHIPPING_FEE", "50"))
+FREE_SHIPPING_THRESHOLD = int(os.getenv("FREE_SHIPPING_THRESHOLD", "0"))
+FLAT_SHIPPING_FEE = int(os.getenv("FLAT_SHIPPING_FEE", "60"))
 
 # Email Notifications (Resend API preferred, or standard SMTP / Gmail App Password)
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")

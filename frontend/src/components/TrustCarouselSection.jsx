@@ -3,7 +3,7 @@ import { Award, Flame, Lock, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 
 const MARQUEE_ITEMS = [
   { icon: ShieldCheck, label: 'Hygienically Prepared in Calicut' },
-  { icon: Truck, label: 'All India Shipping · Free Above ₹499' },
+  { icon: Truck, label: 'All India Shipping · Flat ₹60 Delivery' },
   { icon: Award, label: '30+ Years Traditional Heritage' },
   { icon: Flame, label: 'Authentic Kerala Spices & Gingelly Oil' },
   { icon: Sparkles, label: '100% Pure Vegetarian · Pure & Tasty' },

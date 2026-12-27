@@ -72,16 +72,6 @@ export default function Navbar() {
   return (
     <>
       <header className="fixed left-0 right-0 top-0 z-40">
-        {/* Promo announcement strip — Golden Yellow (#F4C400) with Deep Charcoal (#1F2937) */}
-        <div className="border-b border-[#D4A900]/30 bg-[#F4C400] text-[#1F2937]">
-          <div className="mx-auto flex h-9 max-w-7xl items-center justify-center gap-2 px-4 text-[13px] font-semibold tracking-wide sm:text-sm">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#D32027]" />
-            <span className="truncate">
-              <strong>Pure &amp; Tasty:</strong> Free shipping across India on orders above ₹499
-            </span>
-          </div>
-        </div>
-
         {/* Main navbar */}
         <div
           className={`transition-all duration-300 ${

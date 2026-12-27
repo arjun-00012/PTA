@@ -6,6 +6,7 @@ import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
+import FloatingWhatsAppButton from './components/FloatingWhatsAppButton';
 import HomePage from './pages/HomePage';
 import ProductsPage from './pages/ProductsPage';
 import CheckoutPage from './pages/CheckoutPage';
@@ -89,6 +90,7 @@ export default function App() {
               </main>
               <Footer />
               <CartDrawer />
+              <FloatingWhatsAppButton />
             </div>
           </BrowserRouter>
         </CartProvider>

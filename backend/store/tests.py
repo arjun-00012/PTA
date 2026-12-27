@@ -112,8 +112,8 @@ class StoreAPITests(TestCase):
         self.assertEqual(Order.objects.count(), 1)
         order = Order.objects.first()
         self.assertEqual(order.subtotal, Decimal("300.00"))
-        self.assertEqual(order.shipping_fee, Decimal("50.00"))
-        self.assertEqual(order.total_amount, Decimal("350.00"))
+        self.assertEqual(order.shipping_fee, Decimal("60.00"))
+        self.assertEqual(order.total_amount, Decimal("360.00"))
 
     @override_settings(RAZORPAY_KEY_ID="rzp_test_live123", RAZORPAY_KEY_SECRET="secret_live123")
     @patch("store.views.razorpay.Client")
@@ -121,7 +121,7 @@ class StoreAPITests(TestCase):
         mock_client = MagicMock()
         mock_client.order.create.return_value = {
             "id": "order_MOCK123",
-            "amount": 60000,
+            "amount": 66000,
             "currency": "INR",
         }
         mock_client.utility.verify_payment_signature.return_value = None
@@ -144,8 +144,9 @@ class StoreAPITests(TestCase):
         self.assertEqual(create_resp.status_code, 201)
         data = create_resp.json()
         self.assertEqual(data["razorpay_order_id"], "order_MOCK123")
-        # Subtotal = 600 >= 499 => free shipping
-        self.assertEqual(Decimal(data["shipping_fee"]), Decimal("0.00"))
+        # Flat ₹60 shipping on all orders (FREE_SHIPPING_THRESHOLD=0)
+        self.assertEqual(Decimal(data["shipping_fee"]), Decimal("60.00"))
+        self.assertEqual(Decimal(data["total_amount"]), Decimal("660.00"))
 
         verify_resp = self.client.post(
             "/api/payments/verify/",
