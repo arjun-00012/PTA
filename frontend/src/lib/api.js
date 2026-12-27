@@ -3,6 +3,37 @@ export const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID || '';
 export const FREE_SHIPPING_THRESHOLD = Number(import.meta.env.VITE_FREE_SHIPPING_THRESHOLD ?? 0);
 export const FLAT_SHIPPING_FEE = Number(import.meta.env.VITE_FLAT_SHIPPING_FEE ?? 60);
 export const WHATSAPP_NUMBER = '919747196573';
+export const STANDARD_WEIGHTS = ['200g', '400g', '500g', '1kg'];
+
+export function normalizeWeightKey(label = '') {
+  return String(label)
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace('grams', 'g')
+    .replace('gm', 'g');
+}
+
+export function weightSortValue(label = '') {
+  const clean = normalizeWeightKey(label);
+  const kgMatch = clean.match(/^([\d.]+)kg$/);
+  if (kgMatch) return parseFloat(kgMatch[1]) * 1000;
+  const gMatch = clean.match(/^([\d.]+)g$/);
+  if (gMatch) return parseFloat(gMatch[1]);
+  return 999999;
+}
+
+export function getSortedActiveVariants(product) {
+  return (product?.variants || [])
+    .filter((v) => v.is_active && Number(v.price) > 0)
+    .sort((a, b) => weightSortValue(a.label) - weightSortValue(b.label));
+}
+
+export function getDefaultVariant(product) {
+  const list = getSortedActiveVariants(product);
+  if (!list.length) return null;
+  // Always default to the smallest available weight (already sorted ascending by grams).
+  return list[0];
+}
 
 export function buildWhatsAppChatUrl(
   message = 'Hello PTA Pickles, I would like to enquire about your products.'

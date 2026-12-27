@@ -14,7 +14,15 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { api, formatINR, formatProductPrice, resolveMediaUrl } from '../lib/api';
+import {
+  STANDARD_WEIGHTS,
+  api,
+  formatINR,
+  formatProductPrice,
+  normalizeWeightKey,
+  resolveMediaUrl,
+  weightSortValue,
+} from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 
 const ORDER_STATUS_OPTIONS = [
@@ -152,7 +160,7 @@ export default function AdminDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-warm pb-16 pt-28 sm:pt-32">
+    <div className="min-h-screen bg-warm pb-16 pt-24 sm:pt-28">
       {/* Toast */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-pta-green px-5 py-3 text-sm font-semibold text-white shadow-xl">
@@ -776,29 +784,57 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
   const [description, setDescription] = useState(d.description || '');
   const [ingredients, setIngredients] = useState(d.ingredients || '');
   const [price, setPrice] = useState(d.price || '');
-  const [weight, setWeight] = useState(d.weight || '250g');
+  const [weight, setWeight] = useState(d.weight || '200g');
   const [stock, setStock] = useState(d.stock ?? 50);
   const [isBestSeller, setIsBestSeller] = useState(d.is_best_seller ?? false);
   const [isActive, setIsActive] = useState(d.is_active ?? true);
   const [imageFile, setImageFile] = useState(null);
-  const [variants, setVariants] = useState(
-    d.variants?.length
-      ? d.variants.map((v) => ({
-          label: v.label,
-          price: v.price,
-          compare_at_price: v.compare_at_price || '',
-          stock: v.stock,
-          is_default: v.is_default,
-        }))
-      : []
+
+  // Build dedicated standard weight pricing slots (200g, 400g, 500g, 1kg)
+  const existingVars = d.variants || [];
+  const [standardPrices, setStandardPrices] = useState(() => {
+    const map = {};
+    STANDARD_WEIGHTS.forEach((lbl) => {
+      const match = existingVars.find(
+        (v) => normalizeWeightKey(v.label) === normalizeWeightKey(lbl)
+      );
+      map[lbl] = {
+        price: match ? String(match.price) : '',
+        compare_at_price: match?.compare_at_price ? String(match.compare_at_price) : '',
+        stock: match ? String(match.stock) : '50',
+      };
+    });
+    return map;
+  });
+
+  // Preserve any custom/legacy weights (e.g. 100g, 150g, 250g, 300g) unless admin removes them
+  const [customVariants, setCustomVariants] = useState(() =>
+    existingVars
+      .filter(
+        (v) => !STANDARD_WEIGHTS.some((std) => normalizeWeightKey(std) === normalizeWeightKey(v.label))
+      )
+      .map((v) => ({
+        label: v.label,
+        price: String(v.price),
+        compare_at_price: v.compare_at_price ? String(v.compare_at_price) : '',
+        stock: String(v.stock ?? 50),
+      }))
   );
+
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
 
-  const addVariantRow = () => {
-    setVariants((prev) => [
+  const updateStandardField = (label, field, value) => {
+    setStandardPrices((prev) => ({
       ...prev,
-      { label: '', price: price || '50', compare_at_price: '', stock: 50, is_default: prev.length === 0 },
+      [label]: { ...prev[label], [field]: value },
+    }));
+  };
+
+  const addCustomVariantRow = () => {
+    setCustomVariants((prev) => [
+      ...prev,
+      { label: '', price: '', compare_at_price: '', stock: '50' },
     ]);
   };
 
@@ -807,6 +843,56 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
     setSaving(true);
     setErr('');
     try {
+      // Collect ONLY weights that have a valid price > 0 (blank price = not offered!)
+      const finalVariants = [];
+      STANDARD_WEIGHTS.forEach((lbl) => {
+        const row = standardPrices[lbl];
+        if (row && row.price !== '' && Number(row.price) > 0) {
+          finalVariants.push({
+            label: lbl,
+            price: Number(row.price),
+            compare_at_price:
+              row.compare_at_price !== '' && Number(row.compare_at_price) > 0
+                ? Number(row.compare_at_price)
+                : null,
+            stock: row.stock !== '' ? Number(row.stock) : 50,
+            is_default: lbl === '200g',
+            is_active: true,
+          });
+        }
+      });
+
+      customVariants.forEach((row) => {
+        if (row.label.trim() && row.price !== '' && Number(row.price) > 0) {
+          finalVariants.push({
+            label: row.label.trim(),
+            price: Number(row.price),
+            compare_at_price:
+              row.compare_at_price !== '' && Number(row.compare_at_price) > 0
+                ? Number(row.compare_at_price)
+                : null,
+            stock: row.stock !== '' ? Number(row.stock) : 50,
+            is_default: false,
+            is_active: true,
+          });
+        }
+      });
+
+      // Always sort ascending and mark the smallest available weight as default
+      finalVariants.sort((a, b) => weightSortValue(a.label) - weightSortValue(b.label));
+      finalVariants.forEach((v, idx) => {
+        v.is_default = idx === 0;
+      });
+
+      const defaultVar = finalVariants.find((v) => v.is_default) || finalVariants[0];
+      const basePrice = defaultVar ? String(defaultVar.price) : String(price || '').trim();
+      const baseWeight = defaultVar ? defaultVar.label : weight || '200g';
+      const baseStock = defaultVar ? String(defaultVar.stock) : String(stock ?? 50);
+
+      if (!basePrice || Number(basePrice) <= 0) {
+        throw new Error('Please enter a price for at least one weight (e.g. 200g).');
+      }
+
       const fd = new FormData();
       fd.append('name', name);
       if (slug) fd.append('slug', slug);
@@ -814,14 +900,12 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
       fd.append('short_description', shortDesc);
       fd.append('description', description);
       fd.append('ingredients', ingredients);
-      fd.append('price', price);
-      fd.append('weight', weight);
-      fd.append('stock', stock);
+      fd.append('price', basePrice);
+      fd.append('weight', baseWeight);
+      fd.append('stock', baseStock);
       fd.append('is_best_seller', isBestSeller ? 'true' : 'false');
       fd.append('is_active', isActive ? 'true' : 'false');
-      if (variants.length > 0) {
-        fd.append('variants_json', JSON.stringify(variants.filter((v) => v.label.trim())));
-      }
+      fd.append('variants_json', JSON.stringify(finalVariants));
       if (imageFile) fd.append('image', imageFile);
 
       if (editing) {
@@ -861,7 +945,7 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Product name"
+            placeholder="Product name *"
             className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
           />
           <select
@@ -879,32 +963,137 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             placeholder="slug (auto if empty)"
-            className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
+            className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm sm:col-span-2"
           />
-          <input
-            required
-            type="number"
-            step="0.01"
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            placeholder="Base price (INR)"
-            className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
-          />
-          <input
-            required
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            placeholder="Default weight (e.g. 250g)"
-            className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
-          />
-          <input
-            required
-            type="number"
-            value={stock}
-            onChange={(e) => setStock(e.target.value)}
-            placeholder="Stock"
-            className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
-          />
+        </div>
+
+        {/* Dedicated 200g / 400g / 500g / 1kg Weight Pricing Grid */}
+        <div className="rounded-2xl border-2 border-[#2E8B31]/25 bg-[#EDF7ED]/40 p-4">
+          <div className="mb-3">
+            <div className="text-sm font-bold uppercase tracking-wider text-[#1F2937]">
+              Pricing by Weight (Smallest Default)
+            </div>
+            <p className="text-xs text-[#4B5563]">
+              Enter prices only for available weights. Leave any weight blank (e.g. 400g) to hide it. The smallest available weight is automatically selected as default on the Home Page.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            {STANDARD_WEIGHTS.map((lbl) => {
+              const row = standardPrices[lbl] || { price: '', compare_at_price: '', stock: '50' };
+              const isEnabled = row.price !== '' && Number(row.price) > 0;
+              return (
+                <div
+                  key={lbl}
+                  className={`grid grid-cols-12 items-center gap-2 rounded-xl border p-2.5 transition ${
+                    isEnabled
+                      ? 'border-[#2E8B31]/40 bg-white'
+                      : 'border-dashed border-gray-300 bg-white/60'
+                  }`}
+                >
+                  <div className="col-span-3 flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-bold text-[#1F2937]">{lbl}</span>
+                  </div>
+                  <div className="col-span-3">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={row.price}
+                      onChange={(e) => updateStandardField(lbl, 'price', e.target.value)}
+                      placeholder="Price ₹"
+                      className="w-full rounded-lg border border-gray-200 bg-[#FAFAF7] px-2.5 py-1.5 text-sm font-semibold text-[#1F2937] focus:border-[#2E8B31] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="col-span-3">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={row.compare_at_price}
+                      onChange={(e) => updateStandardField(lbl, 'compare_at_price', e.target.value)}
+                      placeholder="MRP ₹ (opt)"
+                      className="w-full rounded-lg border border-gray-200 bg-[#FAFAF7] px-2.5 py-1.5 text-sm text-[#4B5563] focus:border-[#2E8B31] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="col-span-3">
+                    <input
+                      type="number"
+                      min="0"
+                      value={row.stock}
+                      onChange={(e) => updateStandardField(lbl, 'stock', e.target.value)}
+                      placeholder="Stock"
+                      className="w-full rounded-lg border border-gray-200 bg-[#FAFAF7] px-2.5 py-1.5 text-sm text-[#1F2937] focus:border-[#2E8B31] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Optional Custom / Legacy sizes */}
+          <div className="mt-4 border-t border-[#2E8B31]/15 pt-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                Other / Custom Weights (Optional)
+              </span>
+              <button
+                type="button"
+                onClick={addCustomVariantRow}
+                className="text-xs font-bold text-[#2E8B31] hover:underline"
+              >
+                + Add Custom Weight
+              </button>
+            </div>
+            {customVariants.length > 0 && (
+              <div className="mt-2 space-y-2">
+                {customVariants.map((v, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2">
+                    <input
+                      value={v.label}
+                      onChange={(e) =>
+                        setCustomVariants((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
+                        )
+                      }
+                      placeholder="e.g. 100g"
+                      className="col-span-3 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={v.price}
+                      onChange={(e) =>
+                        setCustomVariants((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, price: e.target.value } : row))
+                        )
+                      }
+                      placeholder="Price ₹"
+                      className="col-span-3 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm"
+                    />
+                    <input
+                      type="number"
+                      value={v.stock}
+                      onChange={(e) =>
+                        setCustomVariants((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, stock: e.target.value } : row))
+                        )
+                      }
+                      placeholder="Stock"
+                      className="col-span-3 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCustomVariants((prev) => prev.filter((_, i) => i !== idx))}
+                      className="col-span-3 rounded-lg border border-[#D32027]/25 bg-white text-xs font-bold text-[#D32027] hover:bg-[#FDECEC]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <input
@@ -944,68 +1133,6 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
             />
             Active
           </label>
-        </div>
-
-        {/* Weight variants */}
-        <div className="rounded-2xl border border-teak/10 bg-parchment/45 p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold uppercase tracking-wider text-teak">
-              Weight Variants
-            </span>
-            <button
-              type="button"
-              onClick={addVariantRow}
-              className="text-sm font-semibold text-pta-green hover:underline"
-            >
-              + Add Variant
-            </button>
-          </div>
-          <div className="mt-3 space-y-2">
-            {variants.map((v, idx) => (
-              <div key={idx} className="grid grid-cols-4 gap-2">
-                <input
-                  value={v.label}
-                  onChange={(e) =>
-                    setVariants((prev) =>
-                      prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
-                    )
-                  }
-                  placeholder="250g"
-                  className="rounded-lg border border-teak/15 bg-white px-2.5 py-1.5 text-sm"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  value={v.price}
-                  onChange={(e) =>
-                    setVariants((prev) =>
-                      prev.map((row, i) => (i === idx ? { ...row, price: e.target.value } : row))
-                    )
-                  }
-                  placeholder="Price"
-                  className="rounded-lg border border-teak/15 bg-white px-2.5 py-1.5 text-sm"
-                />
-                <input
-                  type="number"
-                  value={v.stock}
-                  onChange={(e) =>
-                    setVariants((prev) =>
-                      prev.map((row, i) => (i === idx ? { ...row, stock: Number(e.target.value) } : row))
-                    )
-                  }
-                  placeholder="Stock"
-                  className="rounded-lg border border-teak/15 bg-white px-2.5 py-1.5 text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                  className="rounded-lg border border-pta-red/20 bg-white text-sm text-pta-red hover:bg-pta-red-light"
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-          </div>
         </div>
 
         <div>

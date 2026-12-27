@@ -130,7 +130,7 @@ export default function ProfilePage() {
   const primaryAddress = addresses.find((a) => a.is_primary) || addresses[0] || null;
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] pb-20 pt-28 sm:pt-32">
+    <div className="min-h-screen bg-[#FAFAF7] pb-20 pt-24 sm:pt-28">
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-[#2E8B31] px-5 py-3 text-sm font-bold text-white shadow-xl">
           <CheckCircle2 className="h-4 w-4 text-[#F4C400]" />

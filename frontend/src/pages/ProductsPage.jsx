@@ -59,7 +59,7 @@ export default function ProductsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-warm pb-20 pt-28 sm:pt-32">
+    <div className="min-h-screen bg-warm pb-20 pt-24 sm:pt-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col gap-4 border-b border-gray-200 pb-8 md:flex-row md:items-end md:justify-between">

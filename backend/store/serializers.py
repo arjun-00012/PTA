@@ -248,15 +248,45 @@ class ProductSerializer(serializers.ModelSerializer):
         if not isinstance(items, list):
             raise serializers.ValidationError({"variants_json": "Must be a JSON array."})
 
-        keep_labels = set()
+        def _norm_weight(lbl):
+            return str(lbl or "").strip().lower().replace(" ", "").replace("grams", "g").replace("gm", "g")
+
+        def _weight_order(lbl, fallback_idx):
+            import re
+            clean = _norm_weight(lbl)
+            m_kg = re.match(r"^([\d.]+)kg$", clean)
+            if m_kg:
+                return int(float(m_kg.group(1)) * 1000)
+            m_g = re.match(r"^([\d.]+)g$", clean)
+            if m_g:
+                return int(float(m_g.group(1)))
+            return 100000 + fallback_idx
+
+        valid_items = []
         for idx, item in enumerate(items):
             label = str(item.get("label", "")).strip()
-            if not label:
+            raw_price = item.get("price")
+            if not label or raw_price in (None, ""):
                 continue
+            price = Decimal(str(raw_price))
+            if price <= 0:
+                continue
+            valid_items.append((idx, label, price, item))
+
+        valid_items.sort(key=lambda tup: _weight_order(tup[1], tup[0]))
+
+        # Always default to the smallest available weight (already sorted ascending).
+        default_label = valid_items[0][1] if valid_items else None
+
+        keep_labels = set()
+        for sort_idx, (_, label, price, item) in enumerate(valid_items):
             keep_labels.add(label)
-            price = Decimal(str(item.get("price", product.price)))
             compare_raw = item.get("compare_at_price")
-            compare_at = Decimal(str(compare_raw)) if compare_raw not in (None, "") else None
+            compare_at = (
+                Decimal(str(compare_raw))
+                if compare_raw not in (None, "") and Decimal(str(compare_raw)) > 0
+                else None
+            )
             ProductVariant.objects.update_or_create(
                 product=product,
                 label=label,
@@ -264,22 +294,26 @@ class ProductSerializer(serializers.ModelSerializer):
                     "price": price,
                     "compare_at_price": compare_at,
                     "sku": str(item.get("sku", "")).strip(),
-                    "stock": int(item.get("stock", product.stock)),
-                    "is_default": bool(item.get("is_default", idx == 0)),
+                    "stock": int(item.get("stock", product.stock) or 0),
+                    "is_default": label == default_label,
                     "is_active": bool(item.get("is_active", True)),
-                    "sort_order": idx,
+                    "sort_order": _weight_order(label, sort_idx),
                 },
             )
+
         if keep_labels:
             product.variants.exclude(label__in=keep_labels).delete()
-            prices = [v.price for v in product.variants.filter(is_active=True)]
+            active_qs = product.variants.filter(is_active=True)
+            prices = [v.price for v in active_qs]
             if prices:
-                product.price = min(prices)
+                default_v = active_qs.filter(is_default=True).first() or active_qs.first()
+                product.price = default_v.price if default_v else min(prices)
+                product.weight = default_v.label if default_v else product.weight
                 product.max_price = max(prices) if max(prices) > min(prices) else None
-                default_v = product.variants.filter(is_default=True).first() or product.variants.first()
-                if default_v:
-                    product.weight = default_v.label
                 product.save(update_fields=["price", "max_price", "weight"])
+        else:
+            # All variants cleared — delete old rows so unavailable sizes disappear on storefront.
+            product.variants.all().delete()
 
     def create(self, validated_data):
         variants_json = validated_data.pop("variants_json", None)

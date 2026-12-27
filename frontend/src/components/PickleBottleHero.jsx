@@ -245,7 +245,7 @@ export default function PickleBottleHero() {
         </motion.div>
 
         {/* Content stage */}
-        <div className="relative z-20 mx-auto flex h-full max-w-7xl flex-col justify-between px-5 pb-4 pt-24 sm:px-8 sm:pb-8 sm:pt-28 lg:px-12">
+        <div className="relative z-20 mx-auto flex h-full max-w-7xl flex-col justify-between px-5 pb-4 pt-20 sm:px-8 sm:pb-8 sm:pt-24 lg:px-12">
           <div className="relative flex flex-1 items-end pb-3 md:items-center md:pb-0">
             {/* BEAT 1: Left Hero Headline + Brand Red CTA */}
             <motion.div

@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Eye, ShoppingBag, Star } from 'lucide-react';
 import {
   buildWhatsAppProductEnquiryUrl,
-  formatProductPrice,
+  formatINR,
+  getDefaultVariant,
+  getSortedActiveVariants,
   resolveMediaUrl,
 } from '../lib/api';
 import { useCart } from '../context/CartContext';
@@ -16,14 +18,23 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
   const { addItem } = useCart();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const defaultVariant =
-    product.variants?.find((v) => v.is_default && v.is_active) || product.variants?.[0] || null;
-  const weightBadge = defaultVariant?.label || product.weight || '250g';
-  const variantCount = product.variants?.filter((v) => v.is_active).length || 0;
-  const inStock = (defaultVariant?.stock ?? product.stock) > 0;
-  const hasDiscount =
-    defaultVariant?.compare_at_price &&
-    Number(defaultVariant.compare_at_price) > Number(defaultVariant.price);
+
+  const activeVariants = getSortedActiveVariants(product);
+  const initialDefault = getDefaultVariant(product);
+  const [selectedVariantId, setSelectedVariantId] = useState(initialDefault?.id ?? null);
+
+  useEffect(() => {
+    setSelectedVariantId(getDefaultVariant(product)?.id ?? null);
+  }, [product?.id]);
+
+  const selectedVariant =
+    activeVariants.find((v) => v.id === selectedVariantId) || initialDefault || null;
+
+  const displayPrice = Number(selectedVariant?.price ?? product.price ?? 0);
+  const compareAt = Number(selectedVariant?.compare_at_price ?? product.compare_at_price ?? 0);
+  const hasDiscount = compareAt > displayPrice && displayPrice > 0;
+  const activeWeightLabel = selectedVariant?.label || product.weight || '200g';
+  const inStock = (selectedVariant?.stock ?? product.stock) > 0;
 
   return (
     <motion.article
@@ -45,15 +56,11 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
               Most Selling
             </span>
           )}
-          {hasDiscount && !product.is_best_seller && (
+          {hasDiscount && (
             <span className="inline-flex w-fit rounded-full bg-pta-yellow px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-charcoal shadow-sm">
-              Pure &amp; Tasty
+              {Math.round(((compareAt - displayPrice) / compareAt) * 100)}% Off
             </span>
           )}
-          <span className="inline-flex w-fit rounded-full border border-pta-green/25 bg-pta-green-light px-2.5 py-1 text-[13px] font-semibold text-pta-green">
-            {weightBadge}
-            {variantCount > 1 ? ` · +${variantCount - 1} sizes` : ''}
-          </span>
         </div>
 
         {/* Indian Vegetarian mark */}
@@ -84,40 +91,99 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
 
       {/* Content */}
       <div className="flex flex-1 flex-col border-t border-gray-100 p-5">
-        <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-[#2E8B31]">
-          {product.category_name || 'Pickles'}
-        </span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-bold uppercase tracking-[0.14em] text-[#2E8B31]">
+            {product.category_name || 'Pickles'}
+          </span>
+          {inStock ? (
+            <span className="text-xs font-bold text-[#2E8B31]">● In Stock</span>
+          ) : (
+            <span className="text-xs font-bold text-[#D32027]">● Out of stock</span>
+          )}
+        </div>
 
         <h3
           onClick={() => onQuickView?.(product)}
-          className="mt-1.5 cursor-pointer font-display text-lg font-semibold leading-snug text-charcoal transition group-hover:text-pta-red"
+          className="mt-1 cursor-pointer font-display text-lg font-semibold leading-snug text-charcoal transition group-hover:text-pta-red"
         >
           {product.name}
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-charcoal-muted">
+        <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-charcoal-muted">
           {product.short_description || product.description}
         </p>
 
+        {/* Interactive Weight / Size Selector (only priced sizes appear; 200g default) */}
+        {activeVariants.length > 0 ? (
+          <div className="mt-4">
+            <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-charcoal-muted">
+              Select Weight
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {activeVariants.map((variant) => {
+                const isSelected = selectedVariant?.id === variant.id;
+                return (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedVariantId(variant.id);
+                    }}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition duration-200 sm:text-[13px] ${
+                      isSelected
+                        ? 'border-[#2E8B31] bg-[#2E8B31] text-white shadow-sm ring-2 ring-[#2E8B31]/20'
+                        : 'border-gray-200 bg-[#FAFAF7] text-[#1F2937] hover:border-[#F4C400] hover:bg-[#FFF9DB]'
+                    }`}
+                  >
+                    {variant.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4">
+            <span className="inline-flex rounded-xl border border-[#2E8B31]/25 bg-[#EDF7ED] px-3 py-1 text-xs font-bold text-[#2E8B31]">
+              {activeWeightLabel}
+            </span>
+          </div>
+        )}
+
+        {/* Dynamic Price + Actions */}
         <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-4">
             <div>
-              <div className="text-base font-bold text-charcoal sm:text-lg">
-                {formatProductPrice(product)}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${product.id}-${selectedVariant?.id || 'base'}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                  className="flex items-baseline gap-2"
+                >
+                  <span className="text-xl font-extrabold text-[#1F2937]">
+                    {formatINR(displayPrice)}
+                  </span>
+                  {hasDiscount && (
+                    <span className="text-xs font-medium text-[#4B5563] line-through">
+                      {formatINR(compareAt)}
+                    </span>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+              <div className="text-xs font-medium text-[#4B5563]">
+                {activeWeightLabel} jar
               </div>
-              {inStock ? (
-                <div className="text-[13px] font-semibold text-pta-green">In Stock</div>
-              ) : (
-                <div className="text-[13px] font-semibold text-pta-red">Out of stock</div>
-              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
               <a
-                href={buildWhatsAppProductEnquiryUrl(product, defaultVariant, 1)}
+                href={buildWhatsAppProductEnquiryUrl(product, selectedVariant, 1)}
                 target="_blank"
                 rel="noreferrer"
-                title={`WhatsApp enquiry for ${product.name}`}
-                aria-label={`WhatsApp enquiry for ${product.name}`}
+                title={`WhatsApp enquiry for ${product.name} (${activeWeightLabel})`}
+                aria-label={`WhatsApp enquiry for ${product.name} (${activeWeightLabel})`}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition hover:bg-[#1EBE5D]"
               >
                 <WhatsAppIcon className="h-5 w-5" />
@@ -130,7 +196,7 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
                   if (!isAuthenticated) {
                     sessionStorage.setItem(
                       PENDING_CART_KEY,
-                      JSON.stringify({ product, variant: defaultVariant, quantity: 1 })
+                      JSON.stringify({ product, variant: selectedVariant, quantity: 1 })
                     );
                     navigate('/login', {
                       state: {
@@ -140,12 +206,12 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
                     });
                     return;
                   }
-                  addItem(product, defaultVariant, 1);
+                  addItem(product, selectedVariant, 1);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-pta-red px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-pta-red-dark disabled:cursor-not-allowed disabled:opacity-45 sm:py-2.5"
               >
                 <ShoppingBag className="h-4 w-4" />
-                Add to Cart
+                Add
               </button>
             </div>
           </div>

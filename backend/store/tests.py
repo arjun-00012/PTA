@@ -402,3 +402,53 @@ class StoreAPITests(TestCase):
 
         cached_resp = self.client.get(f"/api/media/{asset.id}/", HTTP_IF_NONE_MATCH=etag)
         self.assertEqual(cached_resp.status_code, 304)
+
+    def test_standard_weight_variants_default_200g_and_omit_blank(self):
+        import json
+        tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tok.json()['access']}")
+
+        # Save 200g, 500g, and 1kg — leaving 400g omitted/blank
+        payload = {
+            "price": "80.00",
+            "weight": "200g",
+            "variants_json": json.dumps([
+                {"label": "1kg", "price": 320, "stock": 15},
+                {"label": "400g", "price": "", "stock": 20},
+                {"label": "200g", "price": 80, "stock": 40},
+                {"label": "500g", "price": 175, "stock": 25},
+            ]),
+        }
+        resp = self.client.patch(f"/api/products/{self.mango.id}/", payload, format="json")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        labels = [v["label"] for v in data["variants"]]
+        self.assertEqual(labels, ["200g", "500g", "1kg"])
+        self.assertNotIn("400g", labels)
+        self.assertEqual(data["weight"], "200g")
+        self.assertEqual(Decimal(data["price"]), Decimal("80.00"))
+        self.assertTrue(data["variants"][0]["is_default"])
+
+        # Adding a smaller weight (100g) automatically switches default to 100g
+        resp2 = self.client.patch(
+            f"/api/products/{self.mango.id}/",
+            {
+                "variants_json": json.dumps([
+                    {"label": "500g", "price": 175, "stock": 25},
+                    {"label": "100g", "price": 45, "stock": 30},
+                    {"label": "200g", "price": 80, "stock": 40},
+                ])
+            },
+            format="json",
+        )
+        self.assertEqual(resp2.status_code, 200)
+        d2 = resp2.json()
+        self.assertEqual([v["label"] for v in d2["variants"]], ["100g", "200g", "500g"])
+        self.assertEqual(d2["weight"], "100g")
+        self.assertEqual(Decimal(d2["price"]), Decimal("45.00"))
+        self.assertTrue(d2["variants"][0]["is_default"])
+        self.assertFalse(d2["variants"][1]["is_default"])

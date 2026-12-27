@@ -115,13 +115,13 @@ export default function Navbar() {
             <nav className="hidden items-center gap-7 lg:flex">
               {NAV_LINKS.map((link) =>
                 link.to.includes('#') ? (
-                  <a
+                  <Link
                     key={link.label}
-                    href={link.to}
+                    to={link.to}
                     className="text-[15px] font-semibold text-[#4B5563] transition hover:text-[#D32027]"
                   >
                     {link.label}
-                  </a>
+                  </Link>
                 ) : (
                   <NavLink
                     key={link.label}
@@ -316,15 +316,15 @@ export default function Navbar() {
                 <nav className="mt-2 space-y-1">
                   {NAV_LINKS.map(({ label, to, icon: Icon }) =>
                     to.includes('#') ? (
-                      <a
+                      <Link
                         key={label}
-                        href={to}
+                        to={to}
                         onClick={() => setSidebarOpen(false)}
                         className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#1F2937] transition hover:bg-[#FFF9DB] hover:text-[#D32027]"
                       >
                         <Icon className="h-4 w-4 text-[#2E8B31]" />
                         {label}
-                      </a>
+                      </Link>
                     ) : (
                       <Link
                         key={label}

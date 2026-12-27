@@ -282,7 +282,7 @@ export default function CheckoutPage() {
 
   if (confirmedOrder) {
     return (
-      <div className="min-h-screen bg-[#FAFAF7] px-4 pb-20 pt-32">
+      <div className="min-h-screen bg-[#FAFAF7] px-4 pb-20 pt-28">
         <div className="mx-auto max-w-xl rounded-3xl border border-[#2E8B31]/25 bg-white p-8 text-center shadow-card sm:p-10">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#EDF7ED] text-[#2E8B31]">
             <CheckCircle2 className="h-9 w-9" />
@@ -331,7 +331,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] pb-20 pt-28 sm:pt-32">
+    <div className="min-h-screen bg-[#FAFAF7] pb-20 pt-24 sm:pt-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <Link
           to="/products"

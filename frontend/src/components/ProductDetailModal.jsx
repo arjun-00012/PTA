@@ -5,6 +5,8 @@ import { Check, Minus, Plus, ShoppingBag, Star, X } from 'lucide-react';
 import {
   buildWhatsAppProductEnquiryUrl,
   formatINR,
+  getDefaultVariant,
+  getSortedActiveVariants,
   resolveMediaUrl,
 } from '../lib/api';
 import { useCart } from '../context/CartContext';
@@ -16,14 +18,13 @@ export default function ProductDetailModal({ product, onClose }) {
   const { addItem } = useCart();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const activeVariants = (product?.variants || []).filter((v) => v.is_active);
+  const activeVariants = getSortedActiveVariants(product);
   const [selectedVariant, setSelectedVariant] = useState(null);
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     if (!product) return;
-    const list = (product.variants || []).filter((v) => v.is_active);
-    setSelectedVariant(list.find((v) => v.is_default) || list[0] || null);
+    setSelectedVariant(getDefaultVariant(product));
     setQuantity(1);
   }, [product]);
 

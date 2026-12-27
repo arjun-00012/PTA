@@ -82,8 +82,8 @@ const POLICIES = {
         body: 'By accessing and placing an order on PTA Pickles (PTA Food Products, Calicut, Kerala), you agree to these terms, our Privacy Policy, Shipping Policy, and Refund & Cancellation Policy.',
       },
       {
-        heading: '2. Pricing & Availability',
-        body: 'All prices are listed in Indian Rupees (INR). We reserve the right to update product rates, jar weights, stock availability, or offers without prior notice. Orders are confirmed only upon successful payment verification.',
+        heading: '2. Pricing, Weights & Availability',
+        body: 'All prices are listed in Indian Rupees (INR). Each product displays only its currently available jar weights (such as 200g, 400g, 500g, or 1kg), with the smallest available weight selected by default. Flat shipping of ₹60 applies at checkout. We reserve the right to update rates, weights, stock, or offers without prior notice. Orders are confirmed only upon successful payment verification via Razorpay.',
       },
       {
         heading: '3. Product Storage & Allergens',
@@ -97,16 +97,26 @@ const POLICIES = {
   },
 };
 
+const POLICY_LINKS = [
+  { key: 'privacy', label: 'Privacy Policy', to: '/privacy-policy' },
+  { key: 'refund', label: 'Refund & Cancellation', to: '/refund-policy' },
+  { key: 'shipping', label: 'Shipping Policy', to: '/shipping-policy' },
+  { key: 'terms', label: 'Terms & Conditions', to: '/terms' },
+];
+
 export default function LegalPage({ type = 'privacy' }) {
   const doc = POLICIES[type] || POLICIES.privacy;
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.title = `${doc.title} — PTA Pickles`;
+    return () => {
+      document.title = 'PTA Pickles — Authentic Kerala Pickles from Calicut';
+    };
   }, [doc.title]);
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] pb-20 pt-28 sm:pt-32">
+    <div className="min-h-screen bg-[#FAFAF7] pb-20 pt-24 sm:pt-28">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
@@ -115,6 +125,26 @@ export default function LegalPage({ type = 'privacy' }) {
           <ArrowLeft className="h-4 w-4" />
           Back to Home
         </Link>
+
+        {/* Quick switcher tabs between all legal policies */}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {POLICY_LINKS.map((item) => {
+            const active = item.key === type;
+            return (
+              <Link
+                key={item.key}
+                to={item.to}
+                className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                  active
+                    ? 'bg-[#2E8B31] text-white shadow-sm'
+                    : 'border border-gray-200 bg-white text-[#4B5563] hover:border-[#F4C400] hover:text-[#1F2937]'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
 
         <article className="mt-4 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-card">
           <div className="flex h-1.5 w-full">

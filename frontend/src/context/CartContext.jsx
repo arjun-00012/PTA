@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { FREE_SHIPPING_THRESHOLD, FLAT_SHIPPING_FEE } from '../lib/api';
+import { FREE_SHIPPING_THRESHOLD, FLAT_SHIPPING_FEE, getDefaultVariant } from '../lib/api';
 
 const CART_STORAGE_KEY = 'pta_pickles_cart_v1';
 const CartContext = createContext(null);
@@ -24,11 +24,7 @@ export function CartProvider({ children }) {
   }, [items]);
 
   const addItem = (product, variant = null, quantity = 1) => {
-    const selectedVariant =
-      variant ||
-      product.variants?.find((v) => v.is_default && v.is_active) ||
-      product.variants?.[0] ||
-      null;
+    const selectedVariant = variant || getDefaultVariant(product);
 
     const unitPrice = Number(selectedVariant?.price ?? product.price);
     const weight = selectedVariant?.label ?? product.weight ?? '250g';

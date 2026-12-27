@@ -91,7 +91,7 @@ export default function LoginPage({ initialMode = 'login' }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FAFAF7] px-4 pb-16 pt-28 sm:pt-32">
+    <div className="flex min-h-screen items-center justify-center bg-[#FAFAF7] px-4 pb-16 pt-24 sm:pt-28">
       <div className="w-full max-w-md">
         <Link
           to="/"
