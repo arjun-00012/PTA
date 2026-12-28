@@ -120,6 +120,11 @@ else:
                 combo.is_veg = all(it.is_veg for it in included)
                 combo.save(update_fields=['combo_item_count', 'is_veg'])
         print('Seeded Combos category (first position) and 3 example combo packs.')
+
+    # v3 price-list & custom jar image sync (runs once when beef-pickle is still unpriced or papaya uses placeholder)
+    if Product.objects.filter(slug='beef-pickle', price=0).exists() or Product.objects.filter(slug='papaya-pickle', image='categories/cat-pta-special.webp').exists():
+        print('Applying complete v3 price list (all 21 sheet products, 63 variants) & 7 matching studio jar images...')
+        call_command('import_wp_catalog', source='seed/pta_catalog.json', overwrite_media=True)
 "
 
 # Optional initial admin account driven solely by Render env vars (no hardcoded passwords).

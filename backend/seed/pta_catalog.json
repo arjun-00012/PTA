@@ -127,9 +127,9 @@
       "short_description": "Tangy salted raw mango layered with whole green chillies and classic Malabar tempering.",
       "description": "PTA Salt Mango Chilli Pickle brings together crisp salted mango chunks and pungent green chillies in a spicy, aromatic spice masala with gingelly oil. A zesty everyday pickle ideal for rice, chapati, and traditional Kerala meals.",
       "ingredients": "Cut Raw Mango, Green Chillies, Common Salt, Red Chilli Powder, Gingelly Oil, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
-      "price": "75.00",
+      "price": "45.00",
       "max_price": "100.00",
-      "weight": "500g",
+      "weight": "200g",
       "stock": 50,
       "local_image": "products/mango-chilli-pickle.webp",
       "image_source_url": "",
@@ -137,7 +137,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "500g", "price": "75.00", "sku": "PTA-SMCHILLI-500", "stock": 50, "is_default": true },
+        { "label": "200g", "price": "45.00", "sku": "PTA-SMCHILLI-200", "stock": 60, "is_default": true },
+        { "label": "500g", "price": "75.00", "sku": "PTA-SMCHILLI-500", "stock": 50, "is_default": false },
         { "label": "1kg", "price": "100.00", "sku": "PTA-SMCHILLI-1000", "stock": 35, "is_default": false }
       ]
     },
@@ -146,9 +147,10 @@
       "slug": "ginger-mango-pickle",
       "category_slug": "mango-pickles",
       "short_description": "Aromatic Kerala manga inji (mango-ginger) pickle with earthy freshness and spicy warmth.",
-      "description": "PTA Ginger Mango (Maanganji) Pickle highlights fresh, fragrant mango-ginger sliced and blended with red chilli powder, mustard, fenugreek, garlic, and gingelly oil. Its refreshing zing pairs wonderfully with rice, sadya feasts, and dosa. Contact us on WhatsApp for latest pricing and availability.",
+      "description": "PTA Ginger Mango (Maanganji) Pickle highlights fresh, fragrant mango-ginger sliced and blended with red chilli powder, mustard, fenugreek, garlic, and gingelly oil. Its refreshing zing pairs wonderfully with rice, sadya feasts, and dosa.",
       "ingredients": "Mango Ginger (Manga Inji), Common Salt, Red Chilli Powder, Mustard Seeds, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Curry Leaves, Vinegar",
-      "price": "0.00",
+      "price": "65.00",
+      "max_price": "190.00",
       "weight": "200g",
       "stock": 40,
       "local_image": "products/ginger-mango-pickle.webp",
@@ -156,8 +158,11 @@
       "is_veg": true,
       "is_best_seller": false,
       "is_active": true,
-      "clear_variants_if_empty": true,
-      "variants": []
+      "variants": [
+        { "label": "200g", "price": "65.00", "sku": "PTA-GMANGO-200", "stock": 40, "is_default": true },
+        { "label": "500g", "price": "110.00", "sku": "PTA-GMANGO-500", "stock": 30, "is_default": false },
+        { "label": "1kg", "price": "190.00", "sku": "PTA-GMANGO-1000", "stock": 20, "is_default": false }
+      ]
     },
     {
       "wp_product_id": 157,
@@ -261,7 +266,7 @@
       "max_price": "100.00",
       "weight": "200g",
       "stock": 65,
-      "local_image": "categories/cat-dates-mixed.webp",
+      "local_image": "products/mixed-pickle.webp",
       "image_source_url": "",
       "is_veg": true,
       "is_best_seller": false,
@@ -283,7 +288,7 @@
       "max_price": "190.00",
       "weight": "200g",
       "stock": 45,
-      "local_image": "products/yam-pickle.webp",
+      "local_image": "products/yam-dates-mixed-pickle.webp",
       "image_source_url": "",
       "is_veg": true,
       "is_best_seller": false,
@@ -299,27 +304,32 @@
       "slug": "beetroot-dates-carrot-mixed-pickle",
       "category_slug": "dates-mixed",
       "short_description": "Vibrant sweet-and-tangy fusion of beetroot, dates, and crisp carrot in traditional Malabar spices.",
-      "description": "PTA Beetroot Dates Carrot Mixed Pickle combines earthy beetroot, crunchy carrot, and sweet dates with ginger, garlic, red chilli powder, and gingelly oil. A colorful crowd favorite for biriyani, ghee rice, and festive meals. Contact us on WhatsApp for latest pricing.",
+      "description": "PTA Beetroot Dates Carrot Mixed Pickle combines earthy beetroot, crunchy carrot, and sweet dates with ginger, garlic, red chilli powder, and gingelly oil. A colorful crowd favorite for biriyani, ghee rice, and festive meals.",
       "ingredients": "Beetroot, Dates, Carrot, Sugar, Garlic, Ginger, Common Salt, Red Chilli Powder, Gingelly Oil, Mustard Powder, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
-      "price": "0.00",
+      "price": "65.00",
+      "max_price": "220.00",
       "weight": "200g",
       "stock": 35,
-      "local_image": "categories/cat-dates-mixed.webp",
+      "local_image": "products/beetroot-dates-carrot-mixed-pickle.webp",
       "image_source_url": "",
       "is_veg": true,
       "is_best_seller": false,
       "is_active": true,
-      "clear_variants_if_empty": true,
-      "variants": []
+      "variants": [
+        { "label": "200g", "price": "65.00", "sku": "PTA-BDCM-200", "stock": 35, "is_default": true },
+        { "label": "500g", "price": "120.00", "sku": "PTA-BDCM-500", "stock": 25, "is_default": false },
+        { "label": "1kg", "price": "220.00", "sku": "PTA-BDCM-1000", "stock": 15, "is_default": false }
+      ]
     },
     {
       "name": "Tuna (Fish) Pickle",
       "slug": "tuna-pickle",
       "category_slug": "non-veg",
       "short_description": "Authentic Malabar tuna fish pickle crafted with crispy spiced tuna chunks and rich gingelly oil.",
-      "description": "PTA Tuna (Fish) Pickle is slow-cooked using fresh coastal tuna marinated with turmeric, Kashmiri chilli, garlic, ginger, curry leaves, and pure gingelly oil. Rich, savory, and deeply aromatic — perfect with rice, pathiri, chapati, and kappa. Contact us on WhatsApp for current rates.",
+      "description": "PTA Tuna (Fish) Pickle is slow-cooked using fresh coastal tuna marinated with turmeric, Kashmiri chilli, garlic, ginger, curry leaves, and pure gingelly oil. Rich, savory, and deeply aromatic — perfect with rice, pathiri, chapati, and kappa.",
       "ingredients": "Fresh Tuna Fish, Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Green Chillies, Common Salt, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Asafoetida, Vinegar",
-      "price": "0.00",
+      "price": "100.00",
+      "max_price": "380.00",
       "weight": "200g",
       "stock": 30,
       "local_image": "products/tuna-pickle.webp",
@@ -327,17 +337,21 @@
       "is_veg": false,
       "is_best_seller": true,
       "is_active": true,
-      "clear_variants_if_empty": true,
-      "variants": []
+      "variants": [
+        { "label": "200g", "price": "100.00", "sku": "PTA-FISH-200", "stock": 30, "is_default": true },
+        { "label": "500g", "price": "200.00", "sku": "PTA-FISH-500", "stock": 20, "is_default": false },
+        { "label": "1kg", "price": "380.00", "sku": "PTA-FISH-1000", "stock": 12, "is_default": false }
+      ]
     },
     {
       "name": "Prawns Pickle",
       "slug": "prawns-pickle",
       "category_slug": "non-veg",
       "short_description": "Succulent Kerala chemmeen (prawns) pickle infused with roasted Malabar masala and garlic.",
-      "description": "PTA Prawns (Chemmeen) Pickle features cleaned, juicy coastal prawns lightly crisped and folded into a tangy red chilli, ginger, garlic, and gingelly oil gravy. A celebrated Malabar specialty for rice, ghee rice, and chapati. Contact us on WhatsApp for current rates.",
+      "description": "PTA Prawns (Chemmeen) Pickle features cleaned, juicy coastal prawns lightly crisped and folded into a tangy red chilli, ginger, garlic, and gingelly oil gravy. A celebrated Malabar specialty for rice, ghee rice, and chapati.",
       "ingredients": "Fresh Prawns (Chemmeen), Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Common Salt, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Asafoetida, Vinegar",
-      "price": "0.00",
+      "price": "120.00",
+      "max_price": "440.00",
       "weight": "200g",
       "stock": 30,
       "local_image": "products/prawns-pickle.webp",
@@ -345,8 +359,11 @@
       "is_veg": false,
       "is_best_seller": true,
       "is_active": true,
-      "clear_variants_if_empty": true,
-      "variants": []
+      "variants": [
+        { "label": "200g", "price": "120.00", "sku": "PTA-PRAWN-200", "stock": 30, "is_default": true },
+        { "label": "500g", "price": "235.00", "sku": "PTA-PRAWN-500", "stock": 20, "is_default": false },
+        { "label": "1kg", "price": "440.00", "sku": "PTA-PRAWN-1000", "stock": 12, "is_default": false }
+      ]
     },
     {
       "name": "Kallummakkaya Pickle",
@@ -371,36 +388,44 @@
       "slug": "beef-pickle",
       "category_slug": "non-veg",
       "short_description": "Slow-roasted homestyle Kerala beef pickle rich with garlic, curry leaves, and traditional spices.",
-      "description": "PTA Beef Pickle is crafted with tender boneless beef cubes simmered and fried in spices, garlic, ginger, Kashmiri chilli, crushed pepper, and pure gingelly oil. Deeply savory and ideal with rice, pathiri, porotta, and chapati. Contact us on WhatsApp for current rates.",
+      "description": "PTA Beef Pickle is crafted with tender boneless beef cubes simmered and fried in spices, garlic, ginger, Kashmiri chilli, crushed pepper, and pure gingelly oil. Deeply savory and ideal with rice, pathiri, porotta, and chapati.",
       "ingredients": "Boneless Beef, Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Black Pepper, Common Salt, Garam Masala, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Vinegar",
-      "price": "0.00",
+      "price": "150.00",
+      "max_price": "650.00",
       "weight": "200g",
       "stock": 25,
-      "local_image": "categories/cat-non-veg.webp",
+      "local_image": "products/beef-pickle.webp",
       "image_source_url": "",
       "is_veg": false,
       "is_best_seller": false,
       "is_active": true,
-      "clear_variants_if_empty": true,
-      "variants": []
+      "variants": [
+        { "label": "200g", "price": "150.00", "sku": "PTA-BEEF-200", "stock": 25, "is_default": true },
+        { "label": "500g", "price": "350.00", "sku": "PTA-BEEF-500", "stock": 18, "is_default": false },
+        { "label": "1kg", "price": "650.00", "sku": "PTA-BEEF-1000", "stock": 10, "is_default": false }
+      ]
     },
     {
       "name": "Chicken Pickle",
       "slug": "chicken-pickle",
       "category_slug": "non-veg",
       "short_description": "Juicy spiced boneless chicken pickle cooked in authentic Kerala masala and gingelly oil.",
-      "description": "PTA Chicken Pickle features bite-sized boneless chicken pieces marinated and cooked slowly with aromatic ginger, garlic, Kashmiri red chilli, curry leaves, and gingelly oil. Delicious alongside rice, dosa, chapati, and biriyani. Contact us on WhatsApp for current rates.",
+      "description": "PTA Chicken Pickle features bite-sized boneless chicken pieces marinated and cooked slowly with aromatic ginger, garlic, Kashmiri red chilli, curry leaves, and gingelly oil. Delicious alongside rice, dosa, chapati, and biriyani.",
       "ingredients": "Boneless Chicken, Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Common Salt, Garam Masala, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Vinegar",
-      "price": "0.00",
+      "price": "130.00",
+      "max_price": "550.00",
       "weight": "200g",
       "stock": 25,
-      "local_image": "categories/cat-non-veg.webp",
+      "local_image": "products/chicken-pickle.webp",
       "image_source_url": "",
       "is_veg": false,
       "is_best_seller": false,
       "is_active": true,
-      "clear_variants_if_empty": true,
-      "variants": []
+      "variants": [
+        { "label": "200g", "price": "130.00", "sku": "PTA-CHICKEN-200", "stock": 25, "is_default": true },
+        { "label": "500g", "price": "290.00", "sku": "PTA-CHICKEN-500", "stock": 18, "is_default": false },
+        { "label": "1kg", "price": "550.00", "sku": "PTA-CHICKEN-1000", "stock": 10, "is_default": false }
+      ]
     },
     {
       "wp_product_id": 8929,
@@ -477,15 +502,18 @@
       "description": "PTA Kandari Mulaku Pickle celebrates wild Malabar bird's eye chillies cured with salt, garlic, ginger, vinegar, and aromatic gingelly oil tempering. A punchy little spoonful brings instant zest to kanji, rice, and tapioca.",
       "ingredients": "Bird's Eye Chilli (Kanthari Mulaku), Common Salt, Garlic, Ginger, Gingelly Oil, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
       "price": "60.00",
+      "max_price": "190.00",
       "weight": "200g",
       "stock": 45,
-      "local_image": "products/tamarind-chilli-pickle.webp",
+      "local_image": "products/kandari-mulaku-pickle.webp",
       "image_source_url": "",
       "is_veg": true,
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "60.00", "sku": "PTA-KANDARI-200", "stock": 45, "is_default": true }
+        { "label": "200g", "price": "60.00", "sku": "PTA-KANDARI-200", "stock": 45, "is_default": true },
+        { "label": "500g", "price": "110.00", "sku": "PTA-KANDARI-500", "stock": 35, "is_default": false },
+        { "label": "1kg", "price": "190.00", "sku": "PTA-KANDARI-1000", "stock": 20, "is_default": false }
       ]
     },
     {
@@ -499,14 +527,14 @@
       "max_price": "150.00",
       "weight": "200g",
       "stock": 50,
-      "local_image": "categories/cat-pta-special.webp",
+      "local_image": "products/papaya-pickle.webp",
       "image_source_url": "",
       "is_veg": true,
       "is_best_seller": false,
       "is_active": true,
       "variants": [
         { "label": "200g", "price": "55.00", "sku": "PTA-PAPAYA-200", "stock": 50, "is_default": true },
-        { "label": "500g", "price": "90.00", "sku": "PTA-PAPAYA-500", "stock": 40, "is_default": false },
+        { "label": "500g", "price": "95.00", "sku": "PTA-PAPAYA-500", "stock": 40, "is_default": false },
         { "label": "1kg", "price": "150.00", "sku": "PTA-PAPAYA-1000", "stock": 25, "is_default": false }
       ]
     },
@@ -515,9 +543,10 @@
       "slug": "gooseberry-pickle",
       "category_slug": "pta-special",
       "short_description": "Wholesome Kerala nellikka (Indian gooseberry) pickle cured with spicy mustard-gingelly masala.",
-      "description": "PTA Gooseberry (Nellikka) Pickle captures the crisp sourness of fresh Indian gooseberries balanced with red chilli powder, fenugreek, turmeric, asafoetida, and pure gingelly oil. Rich in classic homestyle flavor. Contact us on WhatsApp for latest pricing.",
+      "description": "PTA Gooseberry (Nellikka) Pickle captures the crisp sourness of fresh Indian gooseberries balanced with red chilli powder, fenugreek, turmeric, asafoetida, and pure gingelly oil. Rich in classic homestyle flavor.",
       "ingredients": "Indian Gooseberry (Nellikka), Common Salt, Red Chilli Powder, Mustard Seeds, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Vinegar",
-      "price": "0.00",
+      "price": "55.00",
+      "max_price": "180.00",
       "weight": "200g",
       "stock": 45,
       "local_image": "products/gooseberry-pickle.webp",
@@ -525,8 +554,11 @@
       "is_veg": true,
       "is_best_seller": false,
       "is_active": true,
-      "clear_variants_if_empty": true,
-      "variants": []
+      "variants": [
+        { "label": "200g", "price": "55.00", "sku": "PTA-AMLA-200", "stock": 45, "is_default": true },
+        { "label": "500g", "price": "100.00", "sku": "PTA-AMLA-500", "stock": 35, "is_default": false },
+        { "label": "1kg", "price": "180.00", "sku": "PTA-AMLA-1000", "stock": 20, "is_default": false }
+      ]
     },
     {
       "name": "Test Product (₹1)",
