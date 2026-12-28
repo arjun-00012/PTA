@@ -653,3 +653,61 @@ class StoreAPITests(TestCase):
         self.assertEqual(ok.json()["order"]["razorpay_payment_id"], "pay_QR777")
         order.refresh_from_db()
         self.assertEqual(order.payment_status, "paid")
+
+    def test_combo_category_first_and_admin_creates_3_product_combo(self):
+        import json
+        combos_cat = Category.objects.create(
+            name="Combos", slug="combos", display_order=0, is_active=True
+        )
+        # First category returned publicly must be Combos
+        cat_resp = self.client.get("/api/categories/")
+        self.assertEqual(cat_resp.status_code, 200)
+        self.assertEqual(cat_resp.json()[0]["slug"], "combos")
+
+        lemon = Product.objects.create(
+            category=self.cat_pickles,
+            name="Lemon Pickle",
+            slug="lemon-pickle",
+            price=Decimal("45.00"),
+            weight="200g",
+            stock=50,
+            is_veg=True,
+        )
+        tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        ).json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tok}")
+
+        create_resp = self.client.post(
+            "/api/products/",
+            {
+                "name": "Sample Trio Combo",
+                "category": combos_cat.id,
+                "price": "125.00",
+                "weight": "200g",
+                "stock": 25,
+                "is_combo": "true",
+                "combo_item_count": 3,
+                "combo_product_ids_json": json.dumps([self.mango.id, self.dates.id, lemon.id]),
+                "variants_json": json.dumps([
+                    {"label": "200g", "price": 125, "stock": 25},
+                    {"label": "500g", "price": 240, "stock": 20},
+                    {"label": "1kg", "price": 410, "stock": 10},
+                ]),
+            },
+            format="json",
+        )
+        self.assertEqual(create_resp.status_code, 201)
+        data = create_resp.json()
+        self.assertTrue(data["is_combo"])
+        self.assertEqual(data["combo_item_count"], 3)
+        self.assertEqual(len(data["combo_items"]), 3)
+        self.assertEqual([v["label"] for v in data["variants"]], ["200g", "500g", "1kg"])
+
+        # Visible on public products listing under both All and ?category=combos
+        list_all = self.client.get("/api/products/")
+        self.assertTrue(any(p["slug"] == data["slug"] for p in list_all.json()))
+        list_combos = self.client.get("/api/products/?category=combos")
+        self.assertEqual(len(list_combos.json()), 1)

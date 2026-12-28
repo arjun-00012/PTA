@@ -5,6 +5,7 @@ from .notifications import format_order_time_ist
 
 from .models import (
     Category,
+    ComboItem,
     CustomerProfile,
     MediaAsset,
     Order,
@@ -60,12 +61,20 @@ class ProductVariantInline(admin.TabularInline):
     fields = ("label", "price", "compare_at_price", "sku", "stock", "is_default", "is_active", "sort_order")
 
 
+class ComboItemInline(admin.TabularInline):
+    model = ComboItem
+    fk_name = "combo"
+    extra = 1
+    fields = ("included_product", "sort_order")
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
         "thumbnail",
         "name",
         "category",
+        "is_combo",
         "is_veg",
         "free_shipping",
         "price",
@@ -76,10 +85,10 @@ class ProductAdmin(admin.ModelAdmin):
         "wp_product_id",
     )
     list_editable = ("price", "stock", "is_best_seller", "is_active")
-    list_filter = ("category", "is_veg", "is_best_seller", "is_active")
+    list_filter = ("category", "is_combo", "is_veg", "is_best_seller", "is_active")
     search_fields = ("name", "slug", "description", "wp_product_id")
     prepopulated_fields = {"slug": ("name",)}
-    inlines = [ProductVariantInline]
+    inlines = [ProductVariantInline, ComboItemInline]
     actions = ["mark_best_seller", "unmark_best_seller"]
 
     def thumbnail(self, obj):

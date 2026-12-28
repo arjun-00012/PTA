@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   FolderKanban,
   IndianRupee,
+  Layers,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -40,6 +41,7 @@ const ORDER_STATUS_OPTIONS = [
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'products', label: 'Products', icon: Package },
+  { id: 'combos', label: 'Combos', icon: Layers },
   { id: 'categories', label: 'Categories', icon: FolderKanban },
   { id: 'orders', label: 'Orders', icon: ShoppingBag },
 ];
@@ -82,6 +84,7 @@ export default function AdminDashboardPage() {
   // Modal state
   const [categoryModal, setCategoryModal] = useState(null); // null | {mode:'create'|'edit', data?}
   const [productModal, setProductModal] = useState(null); // null | {mode:'create'|'edit', data?}
+  const [comboModal, setComboModal] = useState(null); // null | {mode:'create'|'edit', data?}
 
   const pushNotification = useCallback((message, type = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -590,6 +593,133 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
+            {/* COMBOS */}
+            {activeTab === 'combos' && (() => {
+              const comboProducts = products.filter((p) => p.is_combo);
+              const singleProducts = products.filter((p) => !p.is_combo && p.slug !== 'test-product-1rs');
+              return (
+                <div className="rounded-3xl border border-teak/10 bg-white p-5 shadow-card sm:p-6">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-xl font-semibold text-teak">
+                        Product Combos
+                      </h2>
+                      <p className="text-sm text-teak-muted">
+                        First pick how many products belong in the combo (e.g. 3), select each pickle, and set <strong>200g / 400g / 500g / 1kg</strong> bundle rates. All combos appear inside the first <strong>Combos</strong> category on the Home Page &amp; Products Page.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setComboModal({ mode: 'create' })}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#1D3557] px-4 py-2 text-sm font-bold text-[#F4C400] shadow-sm transition hover:bg-[#142640]"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Combo
+                    </button>
+                  </div>
+
+                  {comboProducts.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-gray-300 bg-[#FAFAF7] p-10 text-center text-sm text-teak-muted">
+                      No combos added yet. Click <strong>Add Combo</strong> to bundle 2, 3, or more pickles together.
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {comboProducts.map((combo) => (
+                        <div
+                          key={combo.id}
+                          className="flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-[#FAFAF7]"
+                        >
+                          <div className="relative h-48 bg-white p-3">
+                            <img
+                              src={resolveMediaUrl(combo.image_url)}
+                              alt={combo.name}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-contain"
+                            />
+                            <span className="absolute left-3 top-3 rounded-full bg-[#1D3557] px-2.5 py-0.5 text-xs font-bold text-[#F4C400]">
+                              Pack of {combo.combo_items?.length || combo.combo_item_count || 0}
+                            </span>
+                            <span
+                              title={combo.is_veg === false ? 'Non-Veg' : 'Veg'}
+                              className={`${combo.is_veg === false ? 'nonveg-mark' : 'veg-mark'} absolute bottom-3 right-3`}
+                            />
+                          </div>
+                          <div className="flex flex-1 flex-col p-4">
+                            <div className="font-display text-lg font-semibold text-teak">
+                              {combo.name}
+                            </div>
+                            <div className="mt-1 text-sm font-bold text-[#D32027]">
+                              {formatProductPrice(combo)}
+                            </div>
+                            <div className="mt-2 flex flex-wrap gap-1">
+                              {(combo.combo_items || []).map((ci) => (
+                                <span
+                                  key={`${combo.id}-${ci.product_id}`}
+                                  className="rounded-full bg-[#FFF9DB] px-2 py-0.5 text-xs font-semibold text-[#1F2937] ring-1 ring-[#F4C400]/50"
+                                >
+                                  {ci.name}
+                                </span>
+                              ))}
+                            </div>
+                            {combo.variants?.length > 0 && (
+                              <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-semibold text-[#2E8B31]">
+                                {combo.variants.map((v) => (
+                                  <span
+                                    key={v.id}
+                                    className="rounded-lg bg-[#EDF7ED] px-2 py-0.5"
+                                  >
+                                    {v.label}: {formatINR(v.price)}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-200 pt-3 mt-4">
+                              <button
+                                type="button"
+                                onClick={() => toggleBestSeller(combo)}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
+                                  combo.is_best_seller
+                                    ? 'bg-pta-red text-white'
+                                    : 'border border-gray-300 bg-white text-teak-muted'
+                                }`}
+                              >
+                                <Star className={`h-3 w-3 ${combo.is_best_seller ? 'fill-[#F4C400] text-[#F4C400]' : ''}`} />
+                                {combo.is_best_seller ? 'On Home' : 'Off'}
+                              </button>
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setComboModal({ mode: 'edit', data: combo, singleProducts })}
+                                  className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-bold hover:border-pta-green hover:text-pta-green"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={deletingProductId === combo.id}
+                                  onClick={() => handleDeleteProduct(combo)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-bold hover:border-pta-red hover:text-pta-red disabled:opacity-50"
+                                >
+                                  {deletingProductId === combo.id ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="h-3 w-3" />
+                                  )}
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* CATEGORIES */}
             {activeTab === 'categories' && (
               <div className="rounded-3xl border border-teak/10 bg-white p-5 shadow-card sm:p-6">
@@ -799,11 +929,13 @@ export default function AdminDashboardPage() {
           onSaved={(msg, savedProduct, isEdit) => {
             setProductModal(null);
             if (savedProduct) {
-              setProducts((prev) =>
-                isEdit
+              setProducts((prev) => {
+                const next = isEdit
                   ? prev.map((p) => (p.id === savedProduct.id ? savedProduct : p))
-                  : [savedProduct, ...prev]
-              );
+                  : [savedProduct, ...prev];
+                writeAdminSnapshot({ products: next });
+                return next;
+              });
               if (!isEdit) {
                 setStats((prev) =>
                   prev
@@ -819,6 +951,50 @@ export default function AdminDashboardPage() {
                   setCategories((prev) =>
                     prev.map((c) =>
                       c.id === savedProduct.category
+                        ? { ...c, product_count: (c.product_count || 0) + 1 }
+                        : c
+                    )
+                  );
+                }
+              }
+            }
+            showToast(msg, 'success');
+          }}
+        />
+      )}
+
+      {/* Combo Builder Modal */}
+      {comboModal && (
+        <ComboFormModal
+          modal={comboModal}
+          categories={categories}
+          availableProducts={products.filter((p) => !p.is_combo && p.slug !== 'test-product-1rs')}
+          onClose={() => setComboModal(null)}
+          onSaved={(msg, savedCombo, isEdit) => {
+            setComboModal(null);
+            if (savedCombo) {
+              setProducts((prev) => {
+                const next = isEdit
+                  ? prev.map((p) => (p.id === savedCombo.id ? savedCombo : p))
+                  : [savedCombo, ...prev];
+                writeAdminSnapshot({ products: next });
+                return next;
+              });
+              if (!isEdit) {
+                setStats((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        total_products: prev.total_products + 1,
+                        best_sellers_count:
+                          prev.best_sellers_count + (savedCombo.is_best_seller ? 1 : 0),
+                      }
+                    : prev
+                );
+                if (savedCombo.category && savedCombo.is_active) {
+                  setCategories((prev) =>
+                    prev.map((c) =>
+                      c.id === savedCombo.category
                         ? { ...c, product_count: (c.product_count || 0) + 1 }
                         : c
                     )
@@ -1422,6 +1598,416 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           {editing ? 'Save Product Changes' : 'Create Product'}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function ComboFormModal({ modal, categories, availableProducts, onClose, onSaved }) {
+  const editing = modal.mode === 'edit';
+  const d = modal.data || {};
+  const existingComboIds = (d.combo_items || []).map((ci) => String(ci.product_id));
+  const defaultComboCategory =
+    categories.find((c) => c.slug === 'combos')?.id || d.category || categories[0]?.id || '';
+
+  const [name, setName] = useState(d.name || '');
+  const [slug, setSlug] = useState(d.slug || '');
+  const [productCount, setProductCount] = useState(
+    existingComboIds.length >= 2 ? existingComboIds.length : 3
+  );
+  const [selectedIds, setSelectedIds] = useState(() => {
+    const count = existingComboIds.length >= 2 ? existingComboIds.length : 3;
+    const arr = Array.from({ length: count }, (_, idx) => existingComboIds[idx] || '');
+    return arr;
+  });
+  const [shortDesc, setShortDesc] = useState(d.short_description || '');
+  const [description, setDescription] = useState(d.description || '');
+  const [freeShipping, setFreeShipping] = useState(d.free_shipping ?? false);
+  const [isBestSeller, setIsBestSeller] = useState(d.is_best_seller ?? false);
+  const [isActive, setIsActive] = useState(d.is_active ?? true);
+  const [imageFile, setImageFile] = useState(null);
+
+  const existingVars = d.variants || [];
+  const [standardPrices, setStandardPrices] = useState(() => {
+    const map = {};
+    STANDARD_WEIGHTS.forEach((lbl) => {
+      const match = existingVars.find(
+        (v) => normalizeWeightKey(v.label) === normalizeWeightKey(lbl)
+      );
+      map[lbl] = {
+        price: match ? String(match.price) : '',
+        compare_at_price: match?.compare_at_price ? String(match.compare_at_price) : '',
+        stock: match ? String(match.stock) : '30',
+      };
+    });
+    return map;
+  });
+
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+
+  const handleCountChange = (rawVal) => {
+    const next = Math.max(2, Math.min(10, Number(rawVal) || 2));
+    setProductCount(next);
+    setSelectedIds((prev) =>
+      Array.from({ length: next }, (_, idx) => prev[idx] || '')
+    );
+  };
+
+  const updateStandardField = (label, field, value) => {
+    setStandardPrices((prev) => ({
+      ...prev,
+      [label]: { ...prev[label], [field]: value },
+    }));
+  };
+
+  const getProductById = (idStr) =>
+    availableProducts.find((p) => String(p.id) === String(idStr)) || null;
+
+  // Show individual sum per weight so admin immediately sees bundle savings
+  const computeIndividualSum = (lbl) => {
+    let sum = 0;
+    let foundAll = true;
+    const chosen = selectedIds.map(getProductById).filter(Boolean);
+    if (!chosen.length) return null;
+    for (const p of chosen) {
+      const v = (p.variants || []).find(
+        (vv) => normalizeWeightKey(vv.label) === normalizeWeightKey(lbl) && Number(vv.price) > 0
+      );
+      if (v) sum += Number(v.price);
+      else foundAll = false;
+    }
+    return foundAll && sum > 0 ? sum : null;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setErr('');
+    try {
+      const cleanIds = selectedIds.map((id) => Number(id)).filter(Boolean);
+      if (cleanIds.length < productCount) {
+        throw new Error(`Please select all ${productCount} products for this combo.`);
+      }
+
+      const finalVariants = [];
+      STANDARD_WEIGHTS.forEach((lbl) => {
+        const row = standardPrices[lbl];
+        if (row && row.price !== '' && Number(row.price) > 0) {
+          finalVariants.push({
+            label: lbl,
+            price: Number(row.price),
+            compare_at_price:
+              row.compare_at_price !== '' && Number(row.compare_at_price) > 0
+                ? Number(row.compare_at_price)
+                : null,
+            stock: row.stock !== '' ? Number(row.stock) : 30,
+            is_default: false,
+            is_active: true,
+          });
+        }
+      });
+
+      if (!finalVariants.length) {
+        throw new Error('Please enter a combo price for at least one weight (e.g. 200g).');
+      }
+
+      finalVariants.sort((a, b) => weightSortValue(a.label) - weightSortValue(b.label));
+      finalVariants.forEach((v, idx) => {
+        v.is_default = idx === 0;
+      });
+
+      const chosenProducts = cleanIds.map((id) => getProductById(id)).filter(Boolean);
+      const autoNames = chosenProducts.map((p) => p.name).join(' + ');
+      const autoShort = `Pack of ${cleanIds.length}: ${autoNames}.`;
+      const autoIngredients = chosenProducts
+        .map((p) => p.name)
+        .join(', ');
+      const allVeg = chosenProducts.every((p) => p.is_veg !== false);
+      const defaultVar = finalVariants[0];
+
+      const fd = new FormData();
+      fd.append('name', name);
+      if (slug) fd.append('slug', slug);
+      if (defaultComboCategory) fd.append('category', defaultComboCategory);
+      fd.append('short_description', shortDesc.trim() || autoShort);
+      fd.append(
+        'description',
+        description.trim() ||
+          `${name} combines ${cleanIds.length} authentic PTA Pickles jars: ${autoNames}.`
+      );
+      fd.append('ingredients', autoIngredients);
+      fd.append('price', String(defaultVar.price));
+      fd.append('weight', defaultVar.label);
+      fd.append('stock', String(defaultVar.stock));
+      fd.append('is_veg', allVeg ? 'true' : 'false');
+      fd.append('free_shipping', freeShipping ? 'true' : 'false');
+      fd.append('is_combo', 'true');
+      fd.append('combo_item_count', String(cleanIds.length));
+      fd.append('combo_product_ids_json', JSON.stringify(cleanIds));
+      fd.append('is_best_seller', isBestSeller ? 'true' : 'false');
+      fd.append('is_active', isActive ? 'true' : 'false');
+      fd.append('variants_json', JSON.stringify(finalVariants));
+      if (imageFile) fd.append('image', imageFile);
+
+      if (editing) {
+        const saved = await api.updateProduct(d.id, fd);
+        onSaved(`Updated combo "${name}"`, saved, true);
+      } else {
+        const saved = await api.createProduct(fd);
+        onSaved(`Created combo "${name}" (${cleanIds.length} products)`, saved, false);
+      }
+    } catch (error) {
+      setErr(error.message || 'Could not save combo.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <form
+        onSubmit={handleSubmit}
+        className="nice-scroll relative z-10 max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+      >
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.16em] text-[#1D3557]">
+              Combo Builder
+            </span>
+            <h3 className="font-display text-xl font-semibold text-teak">
+              {editing ? 'Edit Combo Pack' : 'Create New Combo Pack'}
+            </h3>
+          </div>
+          <button type="button" onClick={onClose} className="rounded-full p-1 hover:bg-sand">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {err && <div className="rounded-xl bg-pta-red-light p-3 text-sm text-pta-red">{err}</div>}
+
+        {/* STEP 1: Number of products in combo */}
+        <div className="rounded-2xl border-2 border-[#1D3557]/20 bg-[#F8FAFC] p-4">
+          <label className="block text-sm font-bold text-[#1D3557]">
+            1. Number of Products in Combo
+          </label>
+          <p className="mt-0.5 text-xs text-[#4B5563]">
+            Pick how many jars belong in this combo — the exact number of product selectors will appear below.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {[2, 3, 4, 5, 6].map((cnt) => (
+              <button
+                key={cnt}
+                type="button"
+                onClick={() => handleCountChange(cnt)}
+                className={`h-10 w-12 rounded-xl border text-sm font-bold transition ${
+                  productCount === cnt
+                    ? 'border-[#1D3557] bg-[#1D3557] text-[#F4C400] shadow-sm'
+                    : 'border-gray-300 bg-white text-[#1F2937] hover:border-[#F4C400]'
+                }`}
+              >
+                {cnt}
+              </button>
+            ))}
+            <input
+              type="number"
+              min="2"
+              max="10"
+              value={productCount}
+              onChange={(e) => handleCountChange(e.target.value)}
+              className="ml-auto w-20 rounded-xl border border-gray-300 bg-white px-3 py-2 text-center text-sm font-bold text-[#1F2937]"
+              aria-label="Custom product count"
+            />
+          </div>
+        </div>
+
+        {/* STEP 2: Dynamic N product selectors */}
+        <div className="space-y-2.5 rounded-2xl border border-gray-200 bg-[#FAFAF7] p-4">
+          <div className="text-sm font-bold text-[#1F2937]">
+            2. Select {productCount} Products for This Combo
+          </div>
+          {selectedIds.map((val, idx) => {
+            const chosen = getProductById(val);
+            return (
+              <div key={idx} className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1D3557] text-xs font-bold text-[#F4C400]">
+                  {idx + 1}
+                </span>
+                {chosen && (
+                  <img
+                    src={resolveMediaUrl(chosen.image_url)}
+                    alt={chosen.name}
+                    className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-0.5 ring-1 ring-gray-200"
+                  />
+                )}
+                <select
+                  required
+                  value={val}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setSelectedIds((prev) => prev.map((row, i) => (i === idx ? nextVal : row)));
+                  }}
+                  className="flex-1 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-[#1F2937] focus:border-[#2E8B31] focus:outline-none"
+                >
+                  <option value="">-- Choose Product {idx + 1} --</option>
+                  {availableProducts.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.category_name || 'Pickle'})
+                      {p.is_veg === false ? ' [Non-Veg]' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Name & slug */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Combo name (e.g. Family Trio Pack) *"
+            className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
+          />
+          <input
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            placeholder="slug (auto-generated if blank)"
+            className="rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
+          />
+        </div>
+
+        {/* STEP 3: Combo Pricing for 200g / 400g / 500g / 1kg */}
+        <div className="rounded-2xl border-2 border-[#2E8B31]/25 bg-[#EDF7ED]/40 p-4">
+          <div className="mb-3">
+            <div className="text-sm font-bold uppercase tracking-wider text-[#1F2937]">
+              3. Combo Price by Jar Weight (200g / 400g / 500g / 1kg)
+            </div>
+            <p className="text-xs text-[#4B5563]">
+              Leave any weight blank to hide it. Smallest available weight is selected as default automatically.
+            </p>
+          </div>
+          <div className="space-y-2.5">
+            {STANDARD_WEIGHTS.map((lbl) => {
+              const row = standardPrices[lbl] || { price: '', compare_at_price: '', stock: '30' };
+              const indSum = computeIndividualSum(lbl);
+              return (
+                <div
+                  key={lbl}
+                  className="grid grid-cols-12 items-center gap-2 rounded-xl border border-[#2E8B31]/30 bg-white p-2.5"
+                >
+                  <div className="col-span-3">
+                    <div className="text-sm font-bold text-[#1F2937]">
+                      {productCount} × {lbl}
+                    </div>
+                    {indSum !== null && (
+                      <div className="text-[11px] font-medium text-[#4B5563]">
+                        Sum: {formatINR(indSum)}
+                      </div>
+                    )}
+                  </div>
+                  <div className="col-span-3">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={row.price}
+                      onChange={(e) => updateStandardField(lbl, 'price', e.target.value)}
+                      placeholder="Combo ₹"
+                      className="w-full rounded-lg border border-gray-200 bg-[#FAFAF7] px-2.5 py-1.5 text-sm font-semibold text-[#1F2937] focus:border-[#2E8B31] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="col-span-3">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={row.compare_at_price}
+                      onChange={(e) => updateStandardField(lbl, 'compare_at_price', e.target.value)}
+                      placeholder={indSum ? `MRP ${indSum}` : 'MRP ₹ (opt)'}
+                      className="w-full rounded-lg border border-gray-200 bg-[#FAFAF7] px-2.5 py-1.5 text-sm text-[#4B5563] focus:border-[#2E8B31] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="col-span-3">
+                    <input
+                      type="number"
+                      min="0"
+                      value={row.stock}
+                      onChange={(e) => updateStandardField(lbl, 'stock', e.target.value)}
+                      placeholder="Stock"
+                      className="w-full rounded-lg border border-gray-200 bg-[#FAFAF7] px-2.5 py-1.5 text-sm text-[#1F2937] focus:border-[#2E8B31] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <input
+          value={shortDesc}
+          onChange={(e) => setShortDesc(e.target.value)}
+          placeholder="Short description (auto-filled from selected products if blank)"
+          className="w-full rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
+        />
+        <textarea
+          rows={2}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Full description (optional)"
+          className="w-full rounded-xl border border-teak/15 px-3.5 py-2.5 text-sm"
+        />
+
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={isBestSeller}
+              onChange={(e) => setIsBestSeller(e.target.checked)}
+            />
+            Most Selling (Home Page showcase)
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={freeShipping}
+              onChange={(e) => setFreeShipping(e.target.checked)}
+            />
+            Free Shipping (₹0 delivery)
+          </label>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+            />
+            Active
+          </label>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-semibold text-teak-muted">
+            Combo Banner Image (optional)
+          </label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+            className="w-full text-sm"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1D3557] py-3 text-sm font-bold text-[#F4C400] shadow-md transition hover:bg-[#142640] disabled:opacity-60"
+        >
+          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+          {editing ? 'Save Combo Changes' : `Create ${productCount}-Product Combo`}
         </button>
       </form>
     </div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Minus, Plus, ShoppingBag, Star, X } from 'lucide-react';
+import { Check, Layers, Minus, Plus, ShoppingBag, Star, X } from 'lucide-react';
 import {
   buildWhatsAppProductEnquiryUrl,
   formatINR,
@@ -38,6 +38,8 @@ export default function ProductDetailModal({ product, onClose }) {
   const currentPrice = Number(selectedVariant?.price ?? product?.price ?? 0);
   const isEnquiryOnly = currentPrice <= 0;
   const isVeg = product?.is_veg !== false;
+  const isCombo = Boolean(product?.is_combo || product?.combo_items?.length > 0);
+  const comboItems = product?.combo_items || [];
   const compareAt = selectedVariant?.compare_at_price ?? product?.compare_at_price;
   const availableStock = selectedVariant?.stock ?? product?.stock ?? 0;
   const ingredientsList = (product?.ingredients || '')
@@ -129,11 +131,48 @@ export default function ProductDetailModal({ product, onClose }) {
                 {product.description || product.short_description}
               </p>
 
+              {/* Included Combo Items */}
+              {isCombo && comboItems.length > 0 && (
+                <div className="mt-5 rounded-2xl border border-[#F4C400]/60 bg-[#FFF9DB]/55 p-4">
+                  <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#1D3557]">
+                    <Layers className="h-4 w-4 text-[#D32027]" />
+                    Includes {comboItems.length} Jars in This Combo
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {comboItems.map((ci) => (
+                      <div
+                        key={ci.id || ci.product_id}
+                        className="flex items-center gap-2.5 rounded-xl bg-white p-2 shadow-sm ring-1 ring-black/5"
+                      >
+                        <img
+                          src={resolveMediaUrl(ci.image_url)}
+                          alt={ci.name}
+                          className="h-10 w-10 shrink-0 rounded-lg bg-[#FAFAF7] object-contain p-0.5"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-xs font-bold text-[#1F2937]">
+                            {ci.name}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[#4B5563]">
+                            <span
+                              className={ci.is_veg === false ? 'nonveg-mark !h-3 !w-3' : 'veg-mark !h-3 !w-3'}
+                            />
+                            {selectedVariant?.label || product.weight} jar
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Variants */}
               {activeVariants.length > 0 && (
                 <div className="mt-6">
                   <div className="text-sm font-semibold uppercase tracking-[0.14em] text-teak">
-                    Select Jar Weight
+                    {isCombo ? 'Select Weight for Each Jar' : 'Select Jar Weight'}
                   </div>
                   <div className="mt-2.5 flex flex-wrap gap-2">
                     {activeVariants.map((v) => {

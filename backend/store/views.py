@@ -251,7 +251,9 @@ class ProductViewSet(viewsets.ModelViewSet):
     ordering_fields = ["price", "name", "created_at", "stock"]
 
     def get_queryset(self):
-        qs = Product.objects.select_related("category").prefetch_related("variants")
+        qs = Product.objects.select_related("category").prefetch_related(
+            "variants", "combo_items__included_product"
+        )
         params = self.request.query_params
         is_staff = bool(
             self.request.user and self.request.user.is_authenticated and self.request.user.is_staff
@@ -273,6 +275,13 @@ class ProductViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(is_best_seller=True)
             elif best_seller_param.lower() in ("false", "0", "no"):
                 qs = qs.filter(is_best_seller=False)
+
+        combo_param = params.get("is_combo")
+        if combo_param is not None:
+            if combo_param.lower() in ("true", "1", "yes"):
+                qs = qs.filter(is_combo=True)
+            elif combo_param.lower() in ("false", "0", "no"):
+                qs = qs.filter(is_combo=False)
 
         return qs
 

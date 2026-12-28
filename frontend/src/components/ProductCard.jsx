@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, ShoppingBag, Star } from 'lucide-react';
+import { Eye, Layers, ShoppingBag, Star } from 'lucide-react';
 import {
   buildWhatsAppProductEnquiryUrl,
   formatINR,
@@ -37,6 +37,8 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
   const activeWeightLabel = selectedVariant?.label || product.weight || '200g';
   const inStock = (selectedVariant?.stock ?? product.stock) > 0;
   const isVeg = product.is_veg !== false;
+  const isCombo = Boolean(product.is_combo || product.combo_items?.length > 0);
+  const comboCount = product.combo_items?.length || product.combo_item_count || 0;
 
   return (
     <motion.article
@@ -52,6 +54,12 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
         className="relative aspect-square cursor-pointer overflow-hidden bg-gradient-to-b from-white to-warm p-5"
       >
         <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
+          {isCombo && (
+            <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#1D3557] px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#F4C400] shadow-sm">
+              <Layers className="h-3 w-3" />
+              Combo{comboCount > 0 ? ` · Pack of ${comboCount}` : ''}
+            </span>
+          )}
           {product.is_best_seller && (
             <span className="inline-flex w-fit items-center gap-1 rounded-full bg-pta-red px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
               <Star className="h-3 w-3 fill-pta-yellow text-pta-yellow" />
@@ -115,11 +123,24 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
           {product.short_description || product.description}
         </p>
 
-        {/* Interactive Weight / Size Selector (only priced sizes appear; 200g default) */}
+        {isCombo && product.combo_items?.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {product.combo_items.map((ci) => (
+              <span
+                key={`${product.id}-ci-${ci.id || ci.product_id}`}
+                className="inline-flex items-center rounded-full border border-[#F4C400]/60 bg-[#FFF9DB] px-2 py-0.5 text-[11px] font-semibold text-[#1F2937]"
+              >
+                {ci.name.replace(/\s+Pickle$/i, '')}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Interactive Weight / Size Selector (only priced sizes appear; smallest default) */}
         {activeVariants.length > 0 ? (
           <div className="mt-4">
             <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-charcoal-muted">
-              Select Weight
+              {isCombo ? 'Each Jar Weight' : 'Select Weight'}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {activeVariants.map((variant) => {
@@ -193,7 +214,7 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
                   </motion.div>
                 </AnimatePresence>
                 <div className="text-xs font-medium text-[#4B5563]">
-                  {activeWeightLabel} jar
+                  {isCombo && comboCount > 0 ? `${comboCount} × ${activeWeightLabel} pack` : `${activeWeightLabel} jar`}
                 </div>
               </div>
 

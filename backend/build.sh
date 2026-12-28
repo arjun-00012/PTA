@@ -47,6 +47,79 @@ else:
             product=tp, label='10g', price=Decimal('1.00'), sku='PTA-TEST-1RS', stock=50, is_default=True, is_active=True
         )
         print('Created test-product-1rs (₹1, free shipping).')
+
+    # Ensure Combos category (display_order=0, FIRST on homepage!) + 3 example combos exist once.
+    if not Category.objects.filter(slug='combos').exists() or not Product.objects.filter(slug='combo-classic-trio').exists():
+        import json
+        from decimal import Decimal
+        from store.models import ComboItem, ProductVariant
+        combos_cat, _ = Category.objects.update_or_create(
+            slug='combos',
+            defaults={
+                'wp_category_id': 2000,
+                'name': 'Combos',
+                'description': 'Curated multi-jar PTA pickle value packs — save more when you order your favorite Kerala flavors together.',
+                'image': 'categories/cat-combos.webp',
+                'display_order': 0,
+                'is_active': True,
+            },
+        )
+        # Push other categories below Combos if they still sit at display_order=0
+        Category.objects.exclude(slug='combos').filter(display_order=0).update(display_order=1)
+        with open('seed/pta_catalog.json', 'r', encoding='utf-8') as fh:
+            seed_data = json.load(fh)
+        for p in seed_data.get('products', []):
+            if not p.get('is_combo'):
+                continue
+            combo, _ = Product.objects.update_or_create(
+                slug=p['slug'],
+                defaults={
+                    'category': combos_cat,
+                    'name': p['name'],
+                    'short_description': p.get('short_description', ''),
+                    'description': p.get('description', ''),
+                    'ingredients': p.get('ingredients', ''),
+                    'price': Decimal(p['price']),
+                    'compare_at_price': Decimal(p['compare_at_price']) if p.get('compare_at_price') else None,
+                    'max_price': Decimal(p['max_price']) if p.get('max_price') else None,
+                    'weight': p.get('weight', '200g'),
+                    'stock': int(p.get('stock', 30)),
+                    'image': p.get('local_image', 'categories/cat-combos.webp'),
+                    'is_veg': bool(p.get('is_veg', True)),
+                    'is_combo': True,
+                    'combo_item_count': len(p.get('combo_product_slugs', [])),
+                    'is_best_seller': bool(p.get('is_best_seller', False)),
+                    'is_active': True,
+                },
+            )
+            for idx, v in enumerate(p.get('variants', [])):
+                ProductVariant.objects.update_or_create(
+                    product=combo,
+                    label=v['label'],
+                    defaults={
+                        'price': Decimal(v['price']),
+                        'compare_at_price': Decimal(v['compare_at_price']) if v.get('compare_at_price') else None,
+                        'sku': v.get('sku', ''),
+                        'stock': int(v.get('stock', 30)),
+                        'is_default': bool(v.get('is_default', idx == 0)),
+                        'is_active': True,
+                        'sort_order': idx,
+                    },
+                )
+            included = [
+                Product.objects.filter(slug=s).first()
+                for s in p.get('combo_product_slugs', [])
+            ]
+            included = [it for it in included if it is not None]
+            combo.combo_items.all().delete()
+            ComboItem.objects.bulk_create(
+                [ComboItem(combo=combo, included_product=it, sort_order=i) for i, it in enumerate(included)]
+            )
+            if included:
+                combo.combo_item_count = len(included)
+                combo.is_veg = all(it.is_veg for it in included)
+                combo.save(update_fields=['combo_item_count', 'is_veg'])
+        print('Seeded Combos category (first position) and 3 example combo packs.')
 "
 
 # Optional initial admin account driven solely by Render env vars (no hardcoded passwords).

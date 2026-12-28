@@ -8,6 +8,7 @@ from rest_framework import serializers
 from .media_store import optimize_and_store_image
 from .models import (
     Category,
+    ComboItem,
     CustomerProfile,
     Order,
     OrderItem,
@@ -180,12 +181,29 @@ class ProductVariantSerializer(serializers.ModelSerializer):
         ]
 
 
+class ComboItemSerializer(serializers.ModelSerializer):
+    product_id = serializers.IntegerField(source="included_product.id", read_only=True)
+    name = serializers.CharField(source="included_product.name", read_only=True)
+    slug = serializers.CharField(source="included_product.slug", read_only=True)
+    is_veg = serializers.BooleanField(source="included_product.is_veg", read_only=True)
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ComboItem
+        fields = ["id", "product_id", "name", "slug", "is_veg", "image_url", "sort_order"]
+
+    def get_image_url(self, obj):
+        return _build_image_url(obj.included_product, self.context.get("request"))
+
+
 class ProductSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True, default="")
     category_slug = serializers.CharField(source="category.slug", read_only=True, default="")
     image_url = serializers.SerializerMethodField()
     variants = ProductVariantSerializer(many=True, read_only=True)
     variants_json = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    combo_items = ComboItemSerializer(many=True, read_only=True)
+    combo_product_ids_json = serializers.CharField(write_only=True, required=False, allow_blank=True)
     min_price = serializers.SerializerMethodField()
     display_max_price = serializers.SerializerMethodField()
 
@@ -214,6 +232,10 @@ class ProductSerializer(serializers.ModelSerializer):
             "image_source_url",
             "is_veg",
             "free_shipping",
+            "is_combo",
+            "combo_item_count",
+            "combo_items",
+            "combo_product_ids_json",
             "is_best_seller",
             "is_active",
             "variants",
@@ -317,24 +339,68 @@ class ProductSerializer(serializers.ModelSerializer):
             # All variants cleared — delete old rows so unavailable sizes disappear on storefront.
             product.variants.all().delete()
 
+    def _sync_combo_items(self, product, raw_ids_json):
+        if raw_ids_json is None or raw_ids_json == "":
+            return
+        try:
+            id_list = json.loads(raw_ids_json)
+        except json.JSONDecodeError as exc:
+            raise serializers.ValidationError({"combo_product_ids_json": f"Invalid JSON: {exc}"})
+        if not isinstance(id_list, list):
+            raise serializers.ValidationError({"combo_product_ids_json": "Must be a JSON array of product IDs."})
+
+        valid_ids = []
+        for raw_id in id_list:
+            try:
+                pid = int(raw_id)
+            except (TypeError, ValueError):
+                continue
+            if pid and pid != product.id:
+                valid_ids.append(pid)
+
+        existing_map = {p.id: p for p in Product.objects.filter(id__in=valid_ids)}
+        ordered_products = [existing_map[pid] for pid in valid_ids if pid in existing_map]
+
+        product.combo_items.all().delete()
+        ComboItem.objects.bulk_create(
+            [
+                ComboItem(combo=product, included_product=p, sort_order=idx)
+                for idx, p in enumerate(ordered_products)
+            ]
+        )
+        updates = {}
+        if ordered_products:
+            product.is_combo = True
+            product.combo_item_count = len(ordered_products)
+            product.is_veg = all(p.is_veg for p in ordered_products)
+            updates = ["is_combo", "combo_item_count", "is_veg"]
+        else:
+            product.combo_item_count = 0
+            updates = ["combo_item_count"]
+        product.save(update_fields=updates)
+
     def create(self, validated_data):
         variants_json = validated_data.pop("variants_json", None)
+        combo_ids_json = validated_data.pop("combo_product_ids_json", None)
         uploaded = validated_data.get("image")
         if uploaded and settings.USE_DB_MEDIA and not settings.USE_CLOUDINARY:
             validated_data.pop("image", None)
             validated_data["image_asset"] = _store_db_image(None, uploaded)
         product = super().create(validated_data)
         self._sync_variants(product, variants_json)
+        self._sync_combo_items(product, combo_ids_json)
         return product
 
     def update(self, instance, validated_data):
         variants_json = validated_data.pop("variants_json", None)
+        combo_ids_json = validated_data.pop("combo_product_ids_json", None)
         uploaded = validated_data.get("image")
         if uploaded and settings.USE_DB_MEDIA and not settings.USE_CLOUDINARY:
             validated_data.pop("image", None)
             validated_data["image_asset"] = _store_db_image(instance, uploaded)
         product = super().update(instance, validated_data)
         self._sync_variants(product, variants_json)
+        self._sync_combo_items(product, combo_ids_json)
         return product
 
 

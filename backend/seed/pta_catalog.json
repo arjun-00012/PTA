@@ -4,6 +4,16 @@
   "exported_note": "Full PTA Food Products catalog with user-supplied 200g/500g/1kg rates, studio jar photography, logical categories (including Non-Veg Pickles and PTA Special), and authentic Kerala ingredients & descriptions. Items without supplied rates are marked price=0.00 (WhatsApp Enquiry only) until rates are entered in Admin Dashboard.",
   "categories": [
     {
+      "wp_category_id": 2000,
+      "name": "Combos",
+      "slug": "combos",
+      "description": "Curated multi-jar PTA pickle value packs — save more when you order your favorite Kerala flavors together.",
+      "local_image": "categories/cat-combos.webp",
+      "image_source_url": "",
+      "display_order": 0,
+      "is_active": true
+    },
+    {
       "wp_category_id": 2001,
       "name": "Mango Pickles",
       "slug": "mango-pickles",
@@ -536,6 +546,81 @@
       "is_active": true,
       "variants": [
         { "label": "10g", "price": "1.00", "sku": "PTA-TEST-1RS", "stock": 50, "is_default": true }
+      ]
+    },
+    {
+      "name": "Classic Kerala Trio Combo",
+      "slug": "combo-classic-trio",
+      "category_slug": "combos",
+      "short_description": "Pack of 3 everyday favorites: Mango Pickle + Salt Lemon Chilli Pickle + Lemon Pickle.",
+      "description": "Our classic Malabar family value pack combining 3 iconic jars in every weight option: Mango Pickle, Salt Lemon Chilli Pickle, and Lemon Pickle. Ideal for daily steamed rice, kanji, curd rice, and tiffin boxes — save up to ₹15 on the bundle!",
+      "ingredients": "Mango Pickle, Salt Lemon Chilli Pickle, Lemon Pickle (Cut Mango, Cut Lemon, Green Chillies, Common Salt, Red Chilli Powder, Fenugreek, Gingelly Oil, Mustard, Turmeric, Asafoetida, Vinegar)",
+      "price": "125.00",
+      "compare_at_price": "135.00",
+      "max_price": "285.00",
+      "weight": "200g",
+      "stock": 40,
+      "local_image": "products/combo-classic-trio.webp",
+      "image_source_url": "",
+      "is_veg": true,
+      "is_combo": true,
+      "combo_product_slugs": ["mango-pickle", "lime-chilli-pickle", "lemon-pickle"],
+      "is_best_seller": true,
+      "is_active": true,
+      "variants": [
+        { "label": "200g", "price": "125.00", "compare_at_price": "135.00", "sku": "PTA-COMBO-CT-200", "stock": 40, "is_default": true },
+        { "label": "500g", "price": "210.00", "compare_at_price": "225.00", "sku": "PTA-COMBO-CT-500", "stock": 30, "is_default": false },
+        { "label": "1kg", "price": "285.00", "compare_at_price": "300.00", "sku": "PTA-COMBO-CT-1000", "stock": 20, "is_default": false }
+      ]
+    },
+    {
+      "name": "Sweet & Spicy Biriyani Combo",
+      "slug": "combo-biriyani-pack",
+      "category_slug": "combos",
+      "short_description": "Pack of 3 feast favorites: Garlic Pickle + Lemon Dates Mixed Pickle + Dates Pickle.",
+      "description": "Crafted for Malabar biriyani, ghee rice, and festive spreads — includes Garlic Pickle, Lemon Dates Mixed Pickle, and Dates Pickle in matching jar weights. Save up to ₹40 compared to ordering individually!",
+      "ingredients": "Garlic Pickle, Lemon Dates Mixed Pickle, Dates Pickle (Dates, Lemon, Garlic, Ginger, Sugar, Red Chilli Powder, Gingelly Oil, Fenugreek, Mustard, Turmeric, Asafoetida, Vinegar)",
+      "price": "165.00",
+      "compare_at_price": "180.00",
+      "max_price": "540.00",
+      "weight": "200g",
+      "stock": 35,
+      "local_image": "products/combo-biriyani-pack.webp",
+      "image_source_url": "",
+      "is_veg": true,
+      "is_combo": true,
+      "combo_product_slugs": ["garlic-pickle", "lemon-dates-pickle", "dates-pickle"],
+      "is_best_seller": true,
+      "is_active": true,
+      "variants": [
+        { "label": "200g", "price": "165.00", "compare_at_price": "180.00", "sku": "PTA-COMBO-BP-200", "stock": 35, "is_default": true },
+        { "label": "500g", "price": "305.00", "compare_at_price": "330.00", "sku": "PTA-COMBO-BP-500", "stock": 25, "is_default": false },
+        { "label": "1kg", "price": "540.00", "compare_at_price": "580.00", "sku": "PTA-COMBO-BP-1000", "stock": 15, "is_default": false }
+      ]
+    },
+    {
+      "name": "Malabar Heritage Trio Combo",
+      "slug": "combo-malabar-heritage",
+      "category_slug": "combos",
+      "short_description": "Pack of 3 traditional house specials: Tender Mango + Yam + Tamarind Chilli Pickle.",
+      "description": "Experience authentic Calicut heritage flavors in one pack: Tender Mango (Kannimanga) Pickle, Yam (Chena) Pickle, and Tamarind Chilli (Puli Mulaku) Pickle. Save up to ₹40 on this handcrafted 3-jar combo!",
+      "ingredients": "Tender Mango Pickle, Yam Pickle, Tamarind Chilli Pickle (Baby Mango, Elephant Foot Yam, Tamarind, Green Chillies, Red Chilli Powder, Gingelly Oil, Fenugreek, Mustard, Asafoetida, Vinegar)",
+      "price": "165.00",
+      "compare_at_price": "180.00",
+      "max_price": "530.00",
+      "weight": "200g",
+      "stock": 30,
+      "local_image": "products/combo-malabar-heritage.webp",
+      "image_source_url": "",
+      "is_veg": true,
+      "is_combo": true,
+      "combo_product_slugs": ["tender-mango-pickle", "yam-pickle", "tamarind-chilli-pickle"],
+      "is_best_seller": false,
+      "is_active": true,
+      "variants": [
+        { "label": "200g", "price": "165.00", "compare_at_price": "180.00", "sku": "PTA-COMBO-MH-200", "stock": 30, "is_default": true },
+        { "label": "500g", "price": "300.00", "compare_at_price": "325.00", "sku": "PTA-COMBO-MH-500", "stock": 20, "is_default": false },
+        { "label": "1kg", "price": "530.00", "compare_at_price": "570.00", "sku": "PTA-COMBO-MH-1000", "stock": 15, "is_default": false }
       ]
     }
   ]

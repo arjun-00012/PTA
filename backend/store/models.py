@@ -92,6 +92,8 @@ class Product(models.Model):
     image_source_url = models.URLField(max_length=500, blank=True)
     is_veg = models.BooleanField(default=True, db_index=True)
     free_shipping = models.BooleanField(default=False)
+    is_combo = models.BooleanField(default=False, db_index=True)
+    combo_item_count = models.PositiveIntegerField(default=0)
     is_best_seller = models.BooleanField(default=False, db_index=True)
     is_active = models.BooleanField(default=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -137,6 +139,30 @@ class ProductVariant(models.Model):
 
     def __str__(self):
         return f"{self.product.name} - {self.label} (₹{self.price})"
+
+
+class ComboItem(models.Model):
+    """Individual pickle products included inside a Combo product."""
+
+    combo = models.ForeignKey(
+        Product,
+        related_name="combo_items",
+        on_delete=models.CASCADE,
+    )
+    included_product = models.ForeignKey(
+        Product,
+        related_name="part_of_combos",
+        on_delete=models.CASCADE,
+    )
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "Combo Item"
+        verbose_name_plural = "Combo Items"
+
+    def __str__(self):
+        return f"{self.combo.name} includes {self.included_product.name}"
 
 
 class Order(models.Model):

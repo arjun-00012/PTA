@@ -36,7 +36,7 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.text import slugify
 
-from store.models import Category, Product, ProductVariant
+from store.models import Category, ComboItem, Product, ProductVariant
 
 
 def strip_html(value: str) -> str:
@@ -519,6 +519,8 @@ class Command(BaseCommand):
                 "image_source_url": p.get("image_source_url", ""),
                 "is_veg": to_bool(p.get("is_veg"), existing.is_veg if existing else True),
                 "free_shipping": to_bool(p.get("free_shipping"), existing.free_shipping if existing else False),
+                "is_combo": to_bool(p.get("is_combo"), existing.is_combo if existing else False),
+                "combo_item_count": len(p.get("combo_product_slugs") or []) if p.get("is_combo") else (existing.combo_item_count if existing else 0),
                 "is_best_seller": to_bool(p.get("is_best_seller"), existing.is_best_seller if existing else False),
                 "is_active": to_bool(p.get("is_active"), True),
             }
@@ -583,5 +585,33 @@ class Command(BaseCommand):
                 self.style.SUCCESS(
                     f"  [{action}] Product #{product.wp_product_id or product.id}: {product.name} "
                     f"(₹{product.price}, best_seller={product.is_best_seller}, {product.variants.count()} variants)"
+                )
+            )
+
+        # Second pass: link combo_product_slugs -> ComboItem rows
+        for p in products_data:
+            combo_slugs = p.get("combo_product_slugs") or []
+            if not combo_slugs:
+                continue
+            slug = p.get("slug") or slugify(p.get("name", ""))
+            combo = Product.objects.filter(slug=slug).first()
+            if not combo:
+                continue
+            included = []
+            for s in combo_slugs:
+                item = Product.objects.filter(slug=s).first()
+                if item and item.id != combo.id:
+                    included.append(item)
+            combo.combo_items.all().delete()
+            ComboItem.objects.bulk_create(
+                [ComboItem(combo=combo, included_product=it, sort_order=i) for i, it in enumerate(included)]
+            )
+            combo.is_combo = True
+            combo.combo_item_count = len(included)
+            combo.is_veg = all(it.is_veg for it in included) if included else combo.is_veg
+            combo.save(update_fields=["is_combo", "combo_item_count", "is_veg"])
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"  [Combo Links] {combo.name} -> {', '.join(it.name for it in included)}"
                 )
             )
