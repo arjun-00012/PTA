@@ -296,8 +296,32 @@ export async function apiRequest(path, options = {}) {
   return data;
 }
 
+// Deduplicate concurrent bootstrap calls so main.jsx prefetch + HomePage share ONE single request
+let activeBootstrapPromise = null;
+
 export const api = {
-  // Public catalog (stale-while-revalidate cached in localStorage + memory for instant opens)
+  // Public catalog (single-request bootstrap hydrates Home + Products instantly)
+  getBootstrap: () => {
+    if (activeBootstrapPromise) return activeBootstrapPromise;
+    activeBootstrapPromise = apiRequest('/api/bootstrap/')
+      .then((data) => {
+        const cats = Array.isArray(data?.categories) ? data.categories : [];
+        const prods = Array.isArray(data?.products) ? data.products : [];
+        const best = prods.filter((p) => p.is_best_seller);
+        writePersistedCatalog('/api/categories/', cats);
+        writePersistedCatalog('/api/products/', prods);
+        writePersistedCatalog('/api/products/?ordering=-is_best_seller%2Cname', prods);
+        writePersistedCatalog('/api/products/?best_seller=true', best);
+        return { categories: cats, products: prods, bestSellers: best };
+      })
+      .finally(() => {
+        // Keep promise briefly so StrictMode double-mounts reuse the same response
+        window.setTimeout(() => {
+          activeBootstrapPromise = null;
+        }, 5000);
+      });
+    return activeBootstrapPromise;
+  },
   getCategories: (params = '', opts = {}) => {
     const path = `/api/categories/${params ? `?${params}` : ''}`;
     const bypass = params.includes('include_inactive=true');
@@ -341,6 +365,7 @@ export const api = {
   getMyOrders: () => apiRequest('/api/orders/my/', { auth: true }),
 
   // Admin stats & CRUD
+  getAdminBootstrap: () => apiRequest('/api/admin/bootstrap/', { auth: true }),
   getAdminStats: () => apiRequest('/api/admin/stats/', { auth: true }),
   createCategory: (formData) =>
     apiRequest('/api/categories/', { method: 'POST', body: formData, auth: true }).then((r) => {

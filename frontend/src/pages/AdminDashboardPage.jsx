@@ -107,33 +107,17 @@ export default function AdminDashboardPage() {
     else setLoading(true);
     setError('');
     try {
-      // Load primary tab data independently so Products renders immediately without waiting for Orders/Stats
-      const catsReq = api.getCategories('include_inactive=true').then((c) => {
-        const list = Array.isArray(c) ? c : [];
-        setCategories(list);
-        writeAdminSnapshot({ categories: list });
-        return list;
-      });
-      const prodsReq = api.getProducts('include_inactive=true').then((p) => {
-        const list = Array.isArray(p) ? p : [];
-        setProducts(list);
-        writeAdminSnapshot({ products: list });
-        setLoading(false);
-        return list;
-      });
-      const statsReq = api.getAdminStats().then((s) => {
-        setStats(s);
-        writeAdminSnapshot({ stats: s });
-        return s;
-      });
-      const ordersReq = api.getOrders().then((o) => {
-        const list = Array.isArray(o) ? o : [];
-        setOrders(list);
-        writeAdminSnapshot({ orders: list });
-        return list;
-      });
-
-      await Promise.all([catsReq, prodsReq, statsReq, ordersReq]);
+      // Single authenticated round-trip loads stats + categories + products + orders together
+      const data = await api.getAdminBootstrap();
+      const cats = Array.isArray(data?.categories) ? data.categories : [];
+      const prods = Array.isArray(data?.products) ? data.products : [];
+      const ords = Array.isArray(data?.orders) ? data.orders : [];
+      const nextStats = data?.stats || null;
+      setStats(nextStats);
+      setCategories(cats);
+      setProducts(prods);
+      setOrders(ords);
+      writeAdminSnapshot({ stats: nextStats, categories: cats, products: prods, orders: ords });
     } catch (err) {
       const msg = err.message || 'Failed to load admin data.';
       setError(msg);
@@ -674,7 +658,7 @@ export default function AdminDashboardPage() {
                                 ))}
                               </div>
                             )}
-                            <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-200 pt-3 mt-4">
+                            <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-200 pt-3">
                               <button
                                 type="button"
                                 onClick={() => toggleBestSeller(combo)}

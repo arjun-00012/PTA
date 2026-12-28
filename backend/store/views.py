@@ -163,9 +163,7 @@ def register_user(request):
     )
 
 
-@api_view(["GET"])
-@permission_classes([IsAdminUserStaff])
-def admin_stats(request):
+def _compute_admin_stats():
     order_agg = Order.objects.aggregate(
         total_orders=Count("id"),
         paid_orders=Count("id", filter=Q(payment_status="paid")),
@@ -177,19 +175,71 @@ def admin_stats(request):
         best_sellers_count=Count("id", filter=Q(is_best_seller=True)),
         low_stock_count=Count("id", filter=Q(stock__lte=10)),
     )
+    return {
+        "total_categories": Category.objects.count(),
+        "total_products": prod_agg["total_products"] or 0,
+        "best_sellers_count": prod_agg["best_sellers_count"] or 0,
+        "low_stock_count": prod_agg["low_stock_count"] or 0,
+        "total_orders": order_agg["total_orders"] or 0,
+        "paid_orders": order_agg["paid_orders"] or 0,
+        "pending_orders": order_agg["pending_orders"] or 0,
+        "total_revenue": str(order_agg["total_revenue"] or Decimal("0.00")),
+        "razorpay_configured": _razorpay_keys_configured(),
+    }
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def public_bootstrap(request):
+    """Return active categories + full active catalog in ONE cached round-trip."""
+    cache_key = f"pta:bootstrap:{request.get_host()}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        resp = Response(cached)
+        resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+        return resp
+
+    categories = Category.objects.filter(is_active=True).annotate(
+        active_product_count=Count("products", filter=Q(products__is_active=True))
+    ).order_by("display_order", "name")
+    products = Product.objects.filter(is_active=True).select_related("category").prefetch_related(
+        "variants", "combo_items__included_product"
+    )
+    payload = {
+        "categories": CategorySerializer(categories, many=True, context={"request": request}).data,
+        "products": ProductSerializer(products, many=True, context={"request": request}).data,
+    }
+    cache.set(cache_key, payload, timeout=180)
+    resp = Response(payload)
+    resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    return resp
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUserStaff])
+def admin_bootstrap(request):
+    """Load stats + categories + products + orders in ONE authenticated round-trip."""
+    categories = Category.objects.annotate(
+        active_product_count=Count("products", filter=Q(products__is_active=True))
+    ).order_by("display_order", "name")
+    products = Product.objects.select_related("category").prefetch_related(
+        "variants", "combo_items__included_product"
+    )
+    orders = Order.objects.prefetch_related("items")
     return Response(
         {
-            "total_categories": Category.objects.count(),
-            "total_products": prod_agg["total_products"] or 0,
-            "best_sellers_count": prod_agg["best_sellers_count"] or 0,
-            "low_stock_count": prod_agg["low_stock_count"] or 0,
-            "total_orders": order_agg["total_orders"] or 0,
-            "paid_orders": order_agg["paid_orders"] or 0,
-            "pending_orders": order_agg["pending_orders"] or 0,
-            "total_revenue": str(order_agg["total_revenue"] or Decimal("0.00")),
-            "razorpay_configured": _razorpay_keys_configured(),
+            "stats": _compute_admin_stats(),
+            "categories": CategorySerializer(categories, many=True, context={"request": request}).data,
+            "products": ProductSerializer(products, many=True, context={"request": request}).data,
+            "orders": OrderSerializer(orders, many=True, context={"request": request}).data,
         }
     )
+
+
+@api_view(["GET"])
+@permission_classes([IsAdminUserStaff])
+def admin_stats(request):
+    return Response(_compute_admin_stats())
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -220,10 +270,13 @@ class CategoryViewSet(viewsets.ModelViewSet):
         cache_key = f"pta:cats:{request.get_full_path()}"
         cached = cache.get(cache_key)
         if cached is not None:
-            return Response(cached)
+            resp = Response(cached)
+            resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+            return resp
         resp = super().list(request, *args, **kwargs)
         if resp.status_code == 200:
-            cache.set(cache_key, resp.data, timeout=120)
+            cache.set(cache_key, resp.data, timeout=180)
+            resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
         return resp
 
     def perform_create(self, serializer):
@@ -293,10 +346,13 @@ class ProductViewSet(viewsets.ModelViewSet):
         cache_key = f"pta:prods:{request.get_full_path()}"
         cached = cache.get(cache_key)
         if cached is not None:
-            return Response(cached)
+            resp = Response(cached)
+            resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+            return resp
         resp = super().list(request, *args, **kwargs)
         if resp.status_code == 200:
-            cache.set(cache_key, resp.data, timeout=120)
+            cache.set(cache_key, resp.data, timeout=180)
+            resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
         return resp
 
     def perform_create(self, serializer):

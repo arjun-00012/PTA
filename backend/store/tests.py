@@ -711,3 +711,25 @@ class StoreAPITests(TestCase):
         self.assertTrue(any(p["slug"] == data["slug"] for p in list_all.json()))
         list_combos = self.client.get("/api/products/?category=combos")
         self.assertEqual(len(list_combos.json()), 1)
+
+    def test_public_and_admin_bootstrap_endpoints(self):
+        pub = self.client.get("/api/bootstrap/")
+        self.assertEqual(pub.status_code, 200)
+        self.assertIn("categories", pub.json())
+        self.assertIn("products", pub.json())
+        self.assertIn("max-age=60", pub.get("Cache-Control", ""))
+
+        # Unauthenticated admin bootstrap must reject with 401
+        unauth = self.client.get("/api/admin/bootstrap/")
+        self.assertEqual(unauth.status_code, 401)
+
+        tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        ).json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {tok}")
+        adm = self.client.get("/api/admin/bootstrap/")
+        self.assertEqual(adm.status_code, 200)
+        for key in ("stats", "categories", "products", "orders"):
+            self.assertIn(key, adm.json())

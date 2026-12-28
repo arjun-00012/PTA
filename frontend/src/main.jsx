@@ -4,9 +4,8 @@ import App from './App.jsx';
 import { api } from './lib/api.js';
 import './index.css';
 
-// Warm backend & prefetch primary catalog in parallel with initial React render
-api.getCategories().catch(() => {});
-api.getProducts('best_seller=true').catch(() => {});
+// Warm backend & hydrate categories + full catalog in ONE single request before React mounts
+api.getBootstrap().catch(() => {});
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

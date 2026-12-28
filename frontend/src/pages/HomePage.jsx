@@ -31,21 +31,10 @@ export default function HomePage() {
 
     async function load() {
       try {
-        const [cats, best] = await Promise.all([
-          api.getCategories('', {
-            onRefresh: (fresh) => {
-              if (active && Array.isArray(fresh)) setCategories(fresh);
-            },
-          }),
-          api.getProducts('best_seller=true', {
-            onRefresh: (fresh) => {
-              if (active && Array.isArray(fresh)) setBestSellers(fresh);
-            },
-          }),
-        ]);
+        const boot = await api.getBootstrap();
         if (!active) return;
-        setCategories(Array.isArray(cats) ? cats : []);
-        setBestSellers(Array.isArray(best) ? best : []);
+        setCategories(boot.categories);
+        setBestSellers(boot.bestSellers);
       } catch (err) {
         if (active && categories.length === 0) {
           setError(err.message || 'Unable to load store catalog.');
