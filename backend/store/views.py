@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q, Sum
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import filters, status, viewsets
@@ -84,10 +84,11 @@ def _mark_order_paid(order: Order, payment_id: str, signature: str = "") -> Orde
         return locked
 
 
-@api_view(["GET"])
-@permission_classes([AllowAny])
 def health_check(request):
-    return Response({"status": "ok", "service": "pta-pickles-backend"})
+    """Lightweight plain-JSON health check for uptime monitors (GET & HEAD, always tiny)."""
+    if request.method == "HEAD":
+        return HttpResponse(status=200)
+    return JsonResponse({"status": "ok", "service": "pta-pickles-backend"})
 
 
 def serve_media_asset(request, asset_id):

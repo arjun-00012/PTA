@@ -268,6 +268,15 @@ class StoreAPITests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["status"], "ok")
 
+        # Always returns tiny JSON even for text/html uptime monitors, and supports HEAD
+        html_accept = self.client.get("/api/health/", HTTP_ACCEPT="text/html")
+        self.assertEqual(html_accept.status_code, 200)
+        self.assertIn("application/json", html_accept["Content-Type"])
+        self.assertLess(len(html_accept.content), 200)
+
+        head_resp = self.client.head("/api/health/")
+        self.assertEqual(head_resp.status_code, 200)
+
     @override_settings(
         RAZORPAY_KEY_ID="rzp_test_live123",
         RAZORPAY_KEY_SECRET="secret_live123",
