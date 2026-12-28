@@ -125,6 +125,20 @@ else:
     if Product.objects.filter(slug='beef-pickle', price=0).exists() or Product.objects.filter(slug='papaya-pickle', image='categories/cat-pta-special.webp').exists():
         print('Applying complete v3 price list (all 21 sheet products, 63 variants) & 7 matching studio jar images...')
         call_command('import_wp_catalog', source='seed/pta_catalog.json', overwrite_media=True)
+
+    # Update Lime Chilli, Mango Chilli, and Tamarind Chilli with authentic v2 real jar photos (cache-busted filenames)
+    photo_updates = {
+        'lime-chilli-pickle': 'products/lime-chilli-pickle-v2.webp',
+        'mango-chilli-pickle': 'products/mango-chilli-pickle-v2.webp',
+        'tamarind-chilli-pickle': 'products/tamarind-chilli-pickle-v2.webp',
+    }
+    for slug, img_path in photo_updates.items():
+        prod = Product.objects.filter(slug=slug).first()
+        if prod and prod.image.name != img_path:
+            prod.image = img_path
+            prod.image_asset = None
+            prod.save(update_fields=['image', 'image_asset'])
+            print(f'Updated photo for {slug} -> {img_path}')
 "
 
 # Optional initial admin account driven solely by Render env vars (no hardcoded passwords).
