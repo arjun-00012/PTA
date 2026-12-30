@@ -589,7 +589,7 @@ export default function AdminDashboardPage() {
                         Product Combos
                       </h2>
                       <p className="text-sm text-teak-muted">
-                        First pick how many products belong in the combo (e.g. 3), select each pickle, and set <strong>200g / 400g / 500g / 1kg</strong> bundle rates. All combos appear inside the first <strong>Combos</strong> category on the Home Page &amp; Products Page.
+                        First pick how many products belong in the combo (e.g. 3), select each pickle, and set <strong>280g / 400g / 580g / 1kg</strong> bundle rates. All combos appear inside the first <strong>Combos</strong> category on the Home Page &amp; Products Page.
                       </p>
                     </div>
                     <button
@@ -1183,7 +1183,7 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
   const [description, setDescription] = useState(d.description || '');
   const [ingredients, setIngredients] = useState(d.ingredients || '');
   const [price, setPrice] = useState(d.price || '');
-  const [weight, setWeight] = useState(d.weight || '200g');
+  const [weight, setWeight] = useState(d.weight || '280g');
   const [stock, setStock] = useState(d.stock ?? 50);
   const [isVeg, setIsVeg] = useState(d.is_veg ?? true);
   const [freeShipping, setFreeShipping] = useState(d.free_shipping ?? false);
@@ -1194,7 +1194,7 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
   const [isActive, setIsActive] = useState(d.is_active ?? true);
   const [imageFile, setImageFile] = useState(null);
 
-  // Build dedicated standard weight pricing slots (200g, 400g, 500g, 1kg)
+  // Build dedicated standard weight pricing slots (280g, 400g, 580g, 1kg)
   const existingVars = d.variants || [];
   const [standardPrices, setStandardPrices] = useState(() => {
     const map = {};
@@ -1260,7 +1260,7 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
                 ? Number(row.compare_at_price)
                 : null,
             stock: row.stock !== '' ? Number(row.stock) : 50,
-            is_default: lbl === '200g',
+            is_default: lbl === '280g',
             is_active: true,
           });
         }
@@ -1290,11 +1290,11 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
 
       const defaultVar = finalVariants.find((v) => v.is_default) || finalVariants[0];
       const basePrice = enquiryOnly && !defaultVar ? '0.00' : defaultVar ? String(defaultVar.price) : String(price || '').trim();
-      const baseWeight = defaultVar ? defaultVar.label : weight || '200g';
+      const baseWeight = defaultVar ? defaultVar.label : weight || '280g';
       const baseStock = defaultVar ? String(defaultVar.stock) : String(stock ?? 50);
 
       if (!enquiryOnly && (!basePrice || Number(basePrice) <= 0)) {
-        throw new Error('Enter a price for at least one weight (e.g. 200g), or enable "Price on Enquiry".');
+        throw new Error('Enter a price for at least one weight (e.g. 280g), or enable "Price on Enquiry".');
       }
 
       const fd = new FormData();
@@ -1373,7 +1373,7 @@ function ProductFormModal({ modal, categories, onClose, onSaved }) {
           />
         </div>
 
-        {/* Dedicated 200g / 400g / 500g / 1kg Weight Pricing Grid */}
+        {/* Dedicated 280g / 400g / 580g / 1kg Weight Pricing Grid */}
         <div className="rounded-2xl border-2 border-[#2E8B31]/25 bg-[#EDF7ED]/40 p-4">
           <div className="mb-3">
             <div className="text-sm font-bold uppercase tracking-wider text-[#1F2937]">
@@ -1694,7 +1694,7 @@ function ComboFormModal({ modal, categories, availableProducts, onClose, onSaved
       });
 
       if (!finalVariants.length) {
-        throw new Error('Please enter a combo price for at least one weight (e.g. 200g).');
+        throw new Error('Please enter a combo price for at least one weight (e.g. 280g).');
       }
 
       finalVariants.sort((a, b) => weightSortValue(a.label) - weightSortValue(b.label));
@@ -1865,11 +1865,11 @@ function ComboFormModal({ modal, categories, availableProducts, onClose, onSaved
           />
         </div>
 
-        {/* STEP 3: Combo Pricing for 200g / 400g / 500g / 1kg */}
+        {/* STEP 3: Combo Pricing for 280g / 400g / 580g / 1kg */}
         <div className="rounded-2xl border-2 border-[#2E8B31]/25 bg-[#EDF7ED]/40 p-4">
           <div className="mb-3">
             <div className="text-sm font-bold uppercase tracking-wider text-[#1F2937]">
-              3. Combo Price by Jar Weight (200g / 400g / 500g / 1kg)
+              3. Combo Price by Jar Weight (280g / 400g / 580g / 1kg)
             </div>
             <p className="text-xs text-[#4B5563]">
               Leave any weight blank to hide it. Smallest available weight is selected as default automatically.

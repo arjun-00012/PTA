@@ -3,7 +3,7 @@ export const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID || '';
 export const FREE_SHIPPING_THRESHOLD = Number(import.meta.env.VITE_FREE_SHIPPING_THRESHOLD ?? 0);
 export const FLAT_SHIPPING_FEE = Number(import.meta.env.VITE_FLAT_SHIPPING_FEE ?? 60);
 export const WHATSAPP_NUMBER = '919747196573';
-export const STANDARD_WEIGHTS = ['200g', '400g', '500g', '1kg'];
+export const STANDARD_WEIGHTS = ['280g', '400g', '580g', '1kg'];
 
 export function normalizeWeightKey(label = '') {
   return String(label)

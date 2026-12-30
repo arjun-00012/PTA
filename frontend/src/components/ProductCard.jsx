@@ -34,7 +34,7 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
   const isEnquiryOnly = displayPrice <= 0;
   const compareAt = Number(selectedVariant?.compare_at_price ?? product.compare_at_price ?? 0);
   const hasDiscount = compareAt > displayPrice && displayPrice > 0;
-  const activeWeightLabel = selectedVariant?.label || product.weight || '200g';
+  const activeWeightLabel = selectedVariant?.label || product.weight || '280g';
   const inStock = (selectedVariant?.stock ?? product.stock) > 0;
   const isVeg = product.is_veg !== false;
   const isCombo = Boolean(product.is_combo || product.combo_items?.length > 0);

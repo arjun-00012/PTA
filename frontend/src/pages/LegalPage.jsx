@@ -28,7 +28,7 @@ const POLICIES = {
       },
       {
         heading: 'Products & Pricing',
-        body: 'We sell packaged traditional pickles including Mango, Lemon, Garlic, Dates, and Lemon Dates pickles directly to customers across India. All prices on our website are displayed transparently in Indian Rupees (INR), and each product clearly shows its available jar weights (such as 200g, 400g, 500g, and 1kg) along with a flat ₹60 shipping charge at checkout.',
+        body: 'We sell packaged traditional pickles including Mango, Lemon, Garlic, Dates, and Lemon Dates pickles directly to customers across India. All prices on our website are displayed transparently in Indian Rupees (INR), and each product clearly shows its available jar weights (such as 280g, 400g, 580g, and 1kg) along with a flat ₹60 shipping charge at checkout.',
       },
       {
         heading: 'Quality & Food Hygiene',
@@ -151,7 +151,7 @@ const POLICIES = {
       },
       {
         heading: '2. Products, Weights & Pricing',
-        body: 'All prices are listed in Indian Rupees (INR). Product photography represents our genuine jars, and minor natural variations in color or spice texture may occur between handcrafted batches. Each product displays only its currently available jar weights (such as 200g, 400g, 500g, or 1kg), with the smallest available weight selected by default. A flat ₹60 shipping charge applies to every order.',
+        body: 'All prices are listed in Indian Rupees (INR). Product photography represents our genuine jars, and minor natural variations in color or spice texture may occur between handcrafted batches. Each product displays only its currently available jar weights (such as 280g, 400g, 580g, or 1kg), with the smallest available weight selected by default. A flat ₹60 shipping charge applies to every order.',
       },
       {
         heading: '3. Orders & Payment Verification',

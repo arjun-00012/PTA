@@ -82,7 +82,7 @@ else:
                     'price': Decimal(p['price']),
                     'compare_at_price': Decimal(p['compare_at_price']) if p.get('compare_at_price') else None,
                     'max_price': Decimal(p['max_price']) if p.get('max_price') else None,
-                    'weight': p.get('weight', '200g'),
+                    'weight': p.get('weight', '280g'),
                     'stock': int(p.get('stock', 30)),
                     'image': p.get('local_image', 'categories/cat-combos.webp'),
                     'is_veg': bool(p.get('is_veg', True)),
@@ -147,6 +147,25 @@ else:
             prod.image_asset = None
             prod.save(update_fields=['image', 'image_asset'])
             print(f'Updated photo for {slug} -> {img_path}')
+
+    # Convert all 200g -> 280g and 500g -> 580g labels & weights across all products & variants (prices preserved)
+    from store.models import ProductVariant
+    weight_renames = [('200g', '280g', 280, '-200', '-280'), ('500g', '580g', 580, '-500', '-580')]
+    for old_w, new_w, new_order, old_sku_sfx, new_sku_sfx in weight_renames:
+        p_cnt = Product.objects.filter(weight=old_w).update(weight=new_w)
+        v_qs = list(ProductVariant.objects.filter(label=old_w))
+        v_cnt = 0
+        for v in v_qs:
+            if not ProductVariant.objects.filter(product_id=v.product_id, label=new_w).exists():
+                v.label = new_w
+                v.sort_order = new_order
+                if v.sku and v.sku.endswith(old_sku_sfx):
+                    v.sku = v.sku[:-len(old_sku_sfx)] + new_sku_sfx
+                v.save(update_fields=['label', 'sort_order', 'sku'])
+                v_cnt += 1
+        if p_cnt or v_cnt:
+            print(f'Renamed {old_w} -> {new_w}: {p_cnt} products, {v_cnt} variants')
+    ProductVariant.objects.filter(label='1kg', sort_order__lt=1000).update(sort_order=1000)
 "
 
 # Optional initial admin account driven solely by Render env vars (no hardcoded passwords).

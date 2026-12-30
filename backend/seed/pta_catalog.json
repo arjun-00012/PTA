@@ -1,7 +1,7 @@
 {
   "source": "https://ptapickles.com",
   "catalog_version": "2026-12-v2",
-  "exported_note": "Full PTA Food Products catalog with user-supplied 200g/500g/1kg rates, studio jar photography, logical categories (including Non-Veg Pickles and PTA Special), and authentic Kerala ingredients & descriptions. Items without supplied rates are marked price=0.00 (WhatsApp Enquiry only) until rates are entered in Admin Dashboard.",
+  "exported_note": "Full PTA Food Products catalog with user-supplied 280g/580g/1kg rates, studio jar photography, logical categories (including Non-Veg Pickles and PTA Special), and authentic Kerala ingredients & descriptions. Items without supplied rates are marked price=0.00 (WhatsApp Enquiry only) until rates are entered in Admin Dashboard.",
   "categories": [
     {
       "wp_category_id": 2000,
@@ -85,7 +85,7 @@
       "ingredients": "Cut Raw Mango, Common Salt, Red Chilli Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Mustard Seeds, Asafoetida, Curry Leaves, Garlic, Vinegar",
       "price": "45.00",
       "max_price": "100.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 80,
       "local_image": "products/mango-pickle-v2.webp",
       "image_source_url": "",
@@ -93,8 +93,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "45.00", "sku": "PTA-MANGO-200", "stock": 80, "is_default": true },
-        { "label": "500g", "price": "75.00", "sku": "PTA-MANGO-500", "stock": 60, "is_default": false },
+        { "label": "280g", "price": "45.00", "sku": "PTA-MANGO-280", "stock": 80, "is_default": true },
+        { "label": "580g", "price": "75.00", "sku": "PTA-MANGO-580", "stock": 60, "is_default": false },
         { "label": "1kg", "price": "100.00", "sku": "PTA-MANGO-1000", "stock": 40, "is_default": false }
       ]
     },
@@ -107,7 +107,7 @@
       "ingredients": "Tender Green Mango (Kannimanga), Common Salt, Red Chilli Powder, Mustard Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Vinegar",
       "price": "75.00",
       "max_price": "230.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 65,
       "local_image": "products/tender-mango-pickle-v2.webp",
       "image_source_url": "",
@@ -115,8 +115,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "75.00", "sku": "PTA-TMANGO-200", "stock": 65, "is_default": true },
-        { "label": "500g", "price": "130.00", "sku": "PTA-TMANGO-500", "stock": 45, "is_default": false },
+        { "label": "280g", "price": "75.00", "sku": "PTA-TMANGO-280", "stock": 65, "is_default": true },
+        { "label": "580g", "price": "130.00", "sku": "PTA-TMANGO-580", "stock": 45, "is_default": false },
         { "label": "1kg", "price": "230.00", "sku": "PTA-TMANGO-1000", "stock": 30, "is_default": false }
       ]
     },
@@ -129,7 +129,7 @@
       "ingredients": "Cut Raw Mango, Green Chillies, Common Salt, Red Chilli Powder, Gingelly Oil, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
       "price": "45.00",
       "max_price": "100.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 50,
       "local_image": "products/mango-chilli-pickle-v2.webp",
       "image_source_url": "",
@@ -137,8 +137,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "45.00", "sku": "PTA-SMCHILLI-200", "stock": 60, "is_default": true },
-        { "label": "500g", "price": "75.00", "sku": "PTA-SMCHILLI-500", "stock": 50, "is_default": false },
+        { "label": "280g", "price": "45.00", "sku": "PTA-SMCHILLI-280", "stock": 60, "is_default": true },
+        { "label": "580g", "price": "75.00", "sku": "PTA-SMCHILLI-580", "stock": 50, "is_default": false },
         { "label": "1kg", "price": "100.00", "sku": "PTA-SMCHILLI-1000", "stock": 35, "is_default": false }
       ]
     },
@@ -151,7 +151,7 @@
       "ingredients": "Mango Ginger (Manga Inji), Common Salt, Red Chilli Powder, Mustard Seeds, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Curry Leaves, Vinegar",
       "price": "65.00",
       "max_price": "190.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 40,
       "local_image": "products/ginger-mango-pickle.webp",
       "image_source_url": "",
@@ -159,8 +159,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "65.00", "sku": "PTA-GMANGO-200", "stock": 40, "is_default": true },
-        { "label": "500g", "price": "110.00", "sku": "PTA-GMANGO-500", "stock": 30, "is_default": false },
+        { "label": "280g", "price": "65.00", "sku": "PTA-GMANGO-280", "stock": 40, "is_default": true },
+        { "label": "580g", "price": "110.00", "sku": "PTA-GMANGO-580", "stock": 30, "is_default": false },
         { "label": "1kg", "price": "190.00", "sku": "PTA-GMANGO-1000", "stock": 20, "is_default": false }
       ]
     },
@@ -174,7 +174,7 @@
       "ingredients": "Cut Lemon, Common Salt, Red Chilli Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Mustard Seeds, Asafoetida, Curry Leaves, Vinegar",
       "price": "45.00",
       "max_price": "100.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 80,
       "local_image": "products/lemon-pickle.webp",
       "image_source_url": "",
@@ -182,8 +182,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "45.00", "sku": "PTA-LEMON-200", "stock": 80, "is_default": true },
-        { "label": "500g", "price": "75.00", "sku": "PTA-LEMON-500", "stock": 60, "is_default": false },
+        { "label": "280g", "price": "45.00", "sku": "PTA-LEMON-280", "stock": 80, "is_default": true },
+        { "label": "580g", "price": "75.00", "sku": "PTA-LEMON-580", "stock": 60, "is_default": false },
         { "label": "1kg", "price": "100.00", "sku": "PTA-LEMON-1000", "stock": 40, "is_default": false }
       ]
     },
@@ -196,7 +196,7 @@
       "ingredients": "Fresh Lime / Lemon, Green Chillies, Common Salt, Red Chilli Powder, Gingelly Oil, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
       "price": "45.00",
       "max_price": "100.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 60,
       "local_image": "products/lime-chilli-pickle-v2.webp",
       "image_source_url": "",
@@ -204,8 +204,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "45.00", "sku": "PTA-SLCHILLI-200", "stock": 60, "is_default": true },
-        { "label": "500g", "price": "75.00", "sku": "PTA-SLCHILLI-500", "stock": 45, "is_default": false },
+        { "label": "280g", "price": "45.00", "sku": "PTA-SLCHILLI-280", "stock": 60, "is_default": true },
+        { "label": "580g", "price": "75.00", "sku": "PTA-SLCHILLI-580", "stock": 45, "is_default": false },
         { "label": "1kg", "price": "100.00", "sku": "PTA-SLCHILLI-1000", "stock": 30, "is_default": false }
       ]
     },
@@ -219,7 +219,7 @@
       "ingredients": "Lemon, Dates, Sugar, Ginger, Garlic, Common Salt, Red Chilli Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Vinegar, Mustard Powder",
       "price": "60.00",
       "max_price": "170.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 60,
       "local_image": "products/lemon-dates-pickle-v2.webp",
       "image_source_url": "",
@@ -227,8 +227,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "60.00", "sku": "PTA-LDATES-200", "stock": 60, "is_default": true },
-        { "label": "500g", "price": "100.00", "sku": "PTA-LDATES-500", "stock": 45, "is_default": false },
+        { "label": "280g", "price": "60.00", "sku": "PTA-LDATES-280", "stock": 60, "is_default": true },
+        { "label": "580g", "price": "100.00", "sku": "PTA-LDATES-580", "stock": 45, "is_default": false },
         { "label": "1kg", "price": "170.00", "sku": "PTA-LDATES-1000", "stock": 30, "is_default": false }
       ]
     },
@@ -242,7 +242,7 @@
       "ingredients": "Dates, Red Chilli Powder, Sugar, Garlic, Ginger, Common Salt, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Synthetic Vinegar, Mustard Powder",
       "price": "60.00",
       "max_price": "190.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 70,
       "local_image": "products/dates-pickle-v2.webp",
       "image_source_url": "",
@@ -250,8 +250,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "60.00", "sku": "PTA-DATES-200", "stock": 70, "is_default": true },
-        { "label": "500g", "price": "110.00", "sku": "PTA-DATES-500", "stock": 50, "is_default": false },
+        { "label": "280g", "price": "60.00", "sku": "PTA-DATES-280", "stock": 70, "is_default": true },
+        { "label": "580g", "price": "110.00", "sku": "PTA-DATES-580", "stock": 50, "is_default": false },
         { "label": "1kg", "price": "190.00", "sku": "PTA-DATES-1000", "stock": 35, "is_default": false }
       ]
     },
@@ -264,7 +264,7 @@
       "ingredients": "Raw Mango, Lemon, Carrot, Green Chillies, Common Salt, Red Chilli Powder, Gingelly Oil, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
       "price": "45.00",
       "max_price": "100.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 65,
       "local_image": "products/mixed-pickle-v2.webp",
       "image_source_url": "",
@@ -272,8 +272,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "45.00", "sku": "PTA-MIXED-200", "stock": 65, "is_default": true },
-        { "label": "500g", "price": "75.00", "sku": "PTA-MIXED-500", "stock": 50, "is_default": false },
+        { "label": "280g", "price": "45.00", "sku": "PTA-MIXED-280", "stock": 65, "is_default": true },
+        { "label": "580g", "price": "75.00", "sku": "PTA-MIXED-580", "stock": 50, "is_default": false },
         { "label": "1kg", "price": "100.00", "sku": "PTA-MIXED-1000", "stock": 35, "is_default": false }
       ]
     },
@@ -286,7 +286,7 @@
       "ingredients": "Elephant Foot Yam, Dates, Sugar, Garlic, Ginger, Common Salt, Red Chilli Powder, Gingelly Oil, Fenugreek Powder, Mustard Powder, Turmeric Powder, Asafoetida, Vinegar",
       "price": "60.00",
       "max_price": "190.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 45,
       "local_image": "products/yam-dates-mixed-pickle-v2.webp",
       "image_source_url": "",
@@ -294,8 +294,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "60.00", "sku": "PTA-YDATES-200", "stock": 45, "is_default": true },
-        { "label": "500g", "price": "110.00", "sku": "PTA-YDATES-500", "stock": 35, "is_default": false },
+        { "label": "280g", "price": "60.00", "sku": "PTA-YDATES-280", "stock": 45, "is_default": true },
+        { "label": "580g", "price": "110.00", "sku": "PTA-YDATES-580", "stock": 35, "is_default": false },
         { "label": "1kg", "price": "190.00", "sku": "PTA-YDATES-1000", "stock": 25, "is_default": false }
       ]
     },
@@ -308,7 +308,7 @@
       "ingredients": "Beetroot, Dates, Carrot, Sugar, Garlic, Ginger, Common Salt, Red Chilli Powder, Gingelly Oil, Mustard Powder, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
       "price": "65.00",
       "max_price": "220.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 35,
       "local_image": "products/beetroot-dates-carrot-mixed-pickle.webp",
       "image_source_url": "",
@@ -316,8 +316,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "65.00", "sku": "PTA-BDCM-200", "stock": 35, "is_default": true },
-        { "label": "500g", "price": "120.00", "sku": "PTA-BDCM-500", "stock": 25, "is_default": false },
+        { "label": "280g", "price": "65.00", "sku": "PTA-BDCM-280", "stock": 35, "is_default": true },
+        { "label": "580g", "price": "120.00", "sku": "PTA-BDCM-580", "stock": 25, "is_default": false },
         { "label": "1kg", "price": "220.00", "sku": "PTA-BDCM-1000", "stock": 15, "is_default": false }
       ]
     },
@@ -330,7 +330,7 @@
       "ingredients": "Fresh Tuna Fish, Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Green Chillies, Common Salt, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Asafoetida, Vinegar",
       "price": "100.00",
       "max_price": "380.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 30,
       "local_image": "products/tuna-pickle.webp",
       "image_source_url": "",
@@ -338,8 +338,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "100.00", "sku": "PTA-FISH-200", "stock": 30, "is_default": true },
-        { "label": "500g", "price": "200.00", "sku": "PTA-FISH-500", "stock": 20, "is_default": false },
+        { "label": "280g", "price": "100.00", "sku": "PTA-FISH-280", "stock": 30, "is_default": true },
+        { "label": "580g", "price": "200.00", "sku": "PTA-FISH-580", "stock": 20, "is_default": false },
         { "label": "1kg", "price": "380.00", "sku": "PTA-FISH-1000", "stock": 12, "is_default": false }
       ]
     },
@@ -352,7 +352,7 @@
       "ingredients": "Fresh Prawns (Chemmeen), Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Common Salt, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Asafoetida, Vinegar",
       "price": "120.00",
       "max_price": "440.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 30,
       "local_image": "products/prawns-pickle.webp",
       "image_source_url": "",
@@ -360,8 +360,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "120.00", "sku": "PTA-PRAWN-200", "stock": 30, "is_default": true },
-        { "label": "500g", "price": "235.00", "sku": "PTA-PRAWN-500", "stock": 20, "is_default": false },
+        { "label": "280g", "price": "120.00", "sku": "PTA-PRAWN-280", "stock": 30, "is_default": true },
+        { "label": "580g", "price": "235.00", "sku": "PTA-PRAWN-580", "stock": 20, "is_default": false },
         { "label": "1kg", "price": "440.00", "sku": "PTA-PRAWN-1000", "stock": 12, "is_default": false }
       ]
     },
@@ -373,7 +373,7 @@
       "description": "PTA Kallummakkaya (Mussels) Pickle brings the unmistakable flavor of Kozhikode straight to your jar. Tender cleaned mussels are spiced with Kashmiri chilli, ginger, garlic, curry leaves, and traditional vinegar-gingelly masala. Contact us on WhatsApp for current rates.",
       "ingredients": "Fresh Mussels (Kallummakkaya), Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Common Salt, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Asafoetida, Vinegar",
       "price": "0.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 25,
       "local_image": "products/kallummakkaya-pickle.webp",
       "image_source_url": "",
@@ -392,7 +392,7 @@
       "ingredients": "Boneless Beef, Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Black Pepper, Common Salt, Garam Masala, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Vinegar",
       "price": "150.00",
       "max_price": "650.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 25,
       "local_image": "products/beef-pickle.webp",
       "image_source_url": "",
@@ -400,8 +400,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "150.00", "sku": "PTA-BEEF-200", "stock": 25, "is_default": true },
-        { "label": "500g", "price": "350.00", "sku": "PTA-BEEF-500", "stock": 18, "is_default": false },
+        { "label": "280g", "price": "150.00", "sku": "PTA-BEEF-280", "stock": 25, "is_default": true },
+        { "label": "580g", "price": "350.00", "sku": "PTA-BEEF-580", "stock": 18, "is_default": false },
         { "label": "1kg", "price": "650.00", "sku": "PTA-BEEF-1000", "stock": 10, "is_default": false }
       ]
     },
@@ -414,7 +414,7 @@
       "ingredients": "Boneless Chicken, Gingelly Oil, Red Chilli Powder, Garlic, Ginger, Common Salt, Garam Masala, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Curry Leaves, Vinegar",
       "price": "130.00",
       "max_price": "550.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 25,
       "local_image": "products/chicken-pickle.webp",
       "image_source_url": "",
@@ -422,8 +422,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "130.00", "sku": "PTA-CHICKEN-200", "stock": 25, "is_default": true },
-        { "label": "500g", "price": "290.00", "sku": "PTA-CHICKEN-500", "stock": 18, "is_default": false },
+        { "label": "280g", "price": "130.00", "sku": "PTA-CHICKEN-280", "stock": 25, "is_default": true },
+        { "label": "580g", "price": "290.00", "sku": "PTA-CHICKEN-580", "stock": 18, "is_default": false },
         { "label": "1kg", "price": "550.00", "sku": "PTA-CHICKEN-1000", "stock": 10, "is_default": false }
       ]
     },
@@ -437,7 +437,7 @@
       "ingredients": "Garlic Cloves, Common Salt, Red Chilli Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Synthetic Vinegar, Mustard Powder",
       "price": "60.00",
       "max_price": "220.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 60,
       "local_image": "products/garlic-pickle-v2.webp",
       "image_source_url": "",
@@ -445,8 +445,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "60.00", "sku": "PTA-GARLIC-200", "stock": 60, "is_default": true },
-        { "label": "500g", "price": "120.00", "sku": "PTA-GARLIC-500", "stock": 45, "is_default": false },
+        { "label": "280g", "price": "60.00", "sku": "PTA-GARLIC-280", "stock": 60, "is_default": true },
+        { "label": "580g", "price": "120.00", "sku": "PTA-GARLIC-580", "stock": 45, "is_default": false },
         { "label": "1kg", "price": "220.00", "sku": "PTA-GARLIC-1000", "stock": 30, "is_default": false }
       ]
     },
@@ -459,7 +459,7 @@
       "ingredients": "Elephant Foot Yam (Chena), Common Salt, Red Chilli Powder, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Mustard Seeds, Asafoetida, Vinegar",
       "price": "50.00",
       "max_price": "170.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 50,
       "local_image": "products/yam-pickle.webp",
       "image_source_url": "",
@@ -467,8 +467,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "50.00", "sku": "PTA-YAM-200", "stock": 50, "is_default": true },
-        { "label": "500g", "price": "95.00", "sku": "PTA-YAM-500", "stock": 40, "is_default": false },
+        { "label": "280g", "price": "50.00", "sku": "PTA-YAM-280", "stock": 50, "is_default": true },
+        { "label": "580g", "price": "95.00", "sku": "PTA-YAM-580", "stock": 40, "is_default": false },
         { "label": "1kg", "price": "170.00", "sku": "PTA-YAM-1000", "stock": 25, "is_default": false }
       ]
     },
@@ -481,7 +481,7 @@
       "ingredients": "Tamarind Pulp, Green Chillies, Common Salt, Red Chilli Powder, Gingelly Oil, Fenugreek Powder, Mustard Seeds, Turmeric Powder, Asafoetida, Jaggery, Vinegar",
       "price": "55.00",
       "max_price": "170.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 55,
       "local_image": "products/tamarind-chilli-pickle-v2.webp",
       "image_source_url": "",
@@ -489,8 +489,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "55.00", "sku": "PTA-TCHILLI-200", "stock": 55, "is_default": true },
-        { "label": "500g", "price": "100.00", "sku": "PTA-TCHILLI-500", "stock": 40, "is_default": false },
+        { "label": "280g", "price": "55.00", "sku": "PTA-TCHILLI-280", "stock": 55, "is_default": true },
+        { "label": "580g", "price": "100.00", "sku": "PTA-TCHILLI-580", "stock": 40, "is_default": false },
         { "label": "1kg", "price": "170.00", "sku": "PTA-TCHILLI-1000", "stock": 25, "is_default": false }
       ]
     },
@@ -503,7 +503,7 @@
       "ingredients": "Bird's Eye Chilli (Kanthari Mulaku), Common Salt, Garlic, Ginger, Gingelly Oil, Mustard Seeds, Fenugreek Powder, Turmeric Powder, Asafoetida, Vinegar",
       "price": "60.00",
       "max_price": "190.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 45,
       "local_image": "products/kandari-mulaku-pickle.webp",
       "image_source_url": "",
@@ -511,8 +511,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "60.00", "sku": "PTA-KANDARI-200", "stock": 45, "is_default": true },
-        { "label": "500g", "price": "110.00", "sku": "PTA-KANDARI-500", "stock": 35, "is_default": false },
+        { "label": "280g", "price": "60.00", "sku": "PTA-KANDARI-280", "stock": 45, "is_default": true },
+        { "label": "580g", "price": "110.00", "sku": "PTA-KANDARI-580", "stock": 35, "is_default": false },
         { "label": "1kg", "price": "190.00", "sku": "PTA-KANDARI-1000", "stock": 20, "is_default": false }
       ]
     },
@@ -525,7 +525,7 @@
       "ingredients": "Raw Green Papaya, Common Salt, Red Chilli Powder, Mustard Seeds, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Green Chillies, Vinegar",
       "price": "55.00",
       "max_price": "150.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 50,
       "local_image": "products/papaya-pickle-v2.webp",
       "image_source_url": "",
@@ -533,8 +533,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "55.00", "sku": "PTA-PAPAYA-200", "stock": 50, "is_default": true },
-        { "label": "500g", "price": "95.00", "sku": "PTA-PAPAYA-500", "stock": 40, "is_default": false },
+        { "label": "280g", "price": "55.00", "sku": "PTA-PAPAYA-280", "stock": 50, "is_default": true },
+        { "label": "580g", "price": "95.00", "sku": "PTA-PAPAYA-580", "stock": 40, "is_default": false },
         { "label": "1kg", "price": "150.00", "sku": "PTA-PAPAYA-1000", "stock": 25, "is_default": false }
       ]
     },
@@ -547,7 +547,7 @@
       "ingredients": "Indian Gooseberry (Nellikka), Common Salt, Red Chilli Powder, Mustard Seeds, Fenugreek Powder, Gingelly Oil, Turmeric Powder, Asafoetida, Vinegar",
       "price": "55.00",
       "max_price": "180.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 45,
       "local_image": "products/gooseberry-pickle.webp",
       "image_source_url": "",
@@ -555,8 +555,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "55.00", "sku": "PTA-AMLA-200", "stock": 45, "is_default": true },
-        { "label": "500g", "price": "100.00", "sku": "PTA-AMLA-500", "stock": 35, "is_default": false },
+        { "label": "280g", "price": "55.00", "sku": "PTA-AMLA-280", "stock": 45, "is_default": true },
+        { "label": "580g", "price": "100.00", "sku": "PTA-AMLA-580", "stock": 35, "is_default": false },
         { "label": "1kg", "price": "180.00", "sku": "PTA-AMLA-1000", "stock": 20, "is_default": false }
       ]
     },
@@ -590,7 +590,7 @@
       "price": "125.00",
       "compare_at_price": "135.00",
       "max_price": "285.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 40,
       "local_image": "products/combo-classic-trio.webp",
       "image_source_url": "",
@@ -600,8 +600,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "125.00", "compare_at_price": "135.00", "sku": "PTA-COMBO-CT-200", "stock": 40, "is_default": true },
-        { "label": "500g", "price": "210.00", "compare_at_price": "225.00", "sku": "PTA-COMBO-CT-500", "stock": 30, "is_default": false },
+        { "label": "280g", "price": "125.00", "compare_at_price": "135.00", "sku": "PTA-COMBO-CT-280", "stock": 40, "is_default": true },
+        { "label": "580g", "price": "210.00", "compare_at_price": "225.00", "sku": "PTA-COMBO-CT-580", "stock": 30, "is_default": false },
         { "label": "1kg", "price": "285.00", "compare_at_price": "300.00", "sku": "PTA-COMBO-CT-1000", "stock": 20, "is_default": false }
       ]
     },
@@ -615,7 +615,7 @@
       "price": "165.00",
       "compare_at_price": "180.00",
       "max_price": "540.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 35,
       "local_image": "products/combo-biriyani-pack.webp",
       "image_source_url": "",
@@ -625,8 +625,8 @@
       "is_best_seller": true,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "165.00", "compare_at_price": "180.00", "sku": "PTA-COMBO-BP-200", "stock": 35, "is_default": true },
-        { "label": "500g", "price": "305.00", "compare_at_price": "330.00", "sku": "PTA-COMBO-BP-500", "stock": 25, "is_default": false },
+        { "label": "280g", "price": "165.00", "compare_at_price": "180.00", "sku": "PTA-COMBO-BP-280", "stock": 35, "is_default": true },
+        { "label": "580g", "price": "305.00", "compare_at_price": "330.00", "sku": "PTA-COMBO-BP-580", "stock": 25, "is_default": false },
         { "label": "1kg", "price": "540.00", "compare_at_price": "580.00", "sku": "PTA-COMBO-BP-1000", "stock": 15, "is_default": false }
       ]
     },
@@ -640,7 +640,7 @@
       "price": "165.00",
       "compare_at_price": "180.00",
       "max_price": "530.00",
-      "weight": "200g",
+      "weight": "280g",
       "stock": 30,
       "local_image": "products/combo-malabar-heritage.webp",
       "image_source_url": "",
@@ -650,8 +650,8 @@
       "is_best_seller": false,
       "is_active": true,
       "variants": [
-        { "label": "200g", "price": "165.00", "compare_at_price": "180.00", "sku": "PTA-COMBO-MH-200", "stock": 30, "is_default": true },
-        { "label": "500g", "price": "300.00", "compare_at_price": "325.00", "sku": "PTA-COMBO-MH-500", "stock": 20, "is_default": false },
+        { "label": "280g", "price": "165.00", "compare_at_price": "180.00", "sku": "PTA-COMBO-MH-280", "stock": 30, "is_default": true },
+        { "label": "580g", "price": "300.00", "compare_at_price": "325.00", "sku": "PTA-COMBO-MH-580", "stock": 20, "is_default": false },
         { "label": "1kg", "price": "530.00", "compare_at_price": "570.00", "sku": "PTA-COMBO-MH-1000", "stock": 15, "is_default": false }
       ]
     }
