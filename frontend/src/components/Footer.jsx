@@ -243,20 +243,20 @@ export default function Footer() {
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <MapCard
-              href={STORE_MAP_URL}
-              badge="Store Location"
-              title="PTA Pickles — Main Location"
-              subtitle="Calicut, Kerala · Tap for live map directions"
-              icon={Store}
-              pinColor="#2E8B31"
-            />
-            <MapCard
               href={MANUFACTURING_MAP_URL}
               badge="Not a Live Shop"
               title="PTA Pickles — Manufacturing Unit"
               subtitle="Production & packing facility only (not open as a retail shop)"
               icon={Factory}
               pinColor="#D32027"
+            />
+            <MapCard
+              href={STORE_MAP_URL}
+              badge="Store Location"
+              title="PTA Pickles — Main Location"
+              subtitle="Calicut, Kerala · Tap for live map directions"
+              icon={Store}
+              pinColor="#2E8B31"
             />
           </div>
         </div>

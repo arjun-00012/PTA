@@ -126,11 +126,19 @@ else:
         print('Applying complete v3 price list (all 21 sheet products, 63 variants) & 7 matching studio jar images...')
         call_command('import_wp_catalog', source='seed/pta_catalog.json', overwrite_media=True)
 
-    # Update Lime Chilli, Mango Chilli, and Tamarind Chilli with authentic v2 real jar photos (cache-busted filenames)
+    # Update real studio jar photos with cache-busted -v2.webp filenames
     photo_updates = {
         'lime-chilli-pickle': 'products/lime-chilli-pickle-v2.webp',
         'mango-chilli-pickle': 'products/mango-chilli-pickle-v2.webp',
         'tamarind-chilli-pickle': 'products/tamarind-chilli-pickle-v2.webp',
+        'dates-pickle': 'products/dates-pickle-v2.webp',
+        'garlic-pickle': 'products/garlic-pickle-v2.webp',
+        'papaya-pickle': 'products/papaya-pickle-v2.webp',
+        'tender-mango-pickle': 'products/tender-mango-pickle-v2.webp',
+        'mixed-pickle': 'products/mixed-pickle-v2.webp',
+        'yam-dates-mixed-pickle': 'products/yam-dates-mixed-pickle-v2.webp',
+        'lemon-dates-pickle': 'products/lemon-dates-pickle-v2.webp',
+        'mango-pickle': 'products/mango-pickle-v2.webp',
     }
     for slug, img_path in photo_updates.items():
         prod = Product.objects.filter(slug=slug).first()
