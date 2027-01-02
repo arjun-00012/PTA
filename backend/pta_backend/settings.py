@@ -165,6 +165,13 @@ if render_host:
 if frontend_url and frontend_url.startswith("https://"):
     CSRF_TRUSTED_ORIGINS.append(frontend_url)
 
+# Production security hardening (behind Render's HTTPS proxy)
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+
 # Django REST Framework (JWT-only so browser cookies from Django Admin never leak into API tabs)
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (

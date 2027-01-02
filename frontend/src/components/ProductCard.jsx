@@ -54,6 +54,11 @@ export default function ProductCard({ product, onQuickView, index = 0 }) {
         className="relative aspect-square cursor-pointer overflow-hidden bg-gradient-to-b from-white to-warm p-5"
       >
         <div className="absolute left-3 top-3 z-10 flex flex-col gap-1.5">
+          {product.slug === 'test-product-1rs' && (
+            <span className="inline-flex w-fit items-center rounded-full bg-[#1D3557] px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
+              Admin Only · Test
+            </span>
+          )}
           {isCombo && (
             <span className="inline-flex w-fit items-center gap-1 rounded-full bg-[#1D3557] px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#F4C400] shadow-sm">
               <Layers className="h-3 w-3" />

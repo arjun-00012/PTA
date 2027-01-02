@@ -491,6 +491,11 @@ export default function AdminDashboardPage() {
                                     className={p.is_veg === false ? 'nonveg-mark' : 'veg-mark'}
                                   />
                                   {p.name}
+                                  {p.slug === 'test-product-1rs' && (
+                                    <span className="rounded-full bg-[#1D3557] px-2 py-0.5 text-[11px] font-bold text-white">
+                                      Admin Only
+                                    </span>
+                                  )}
                                   {p.free_shipping && (
                                     <span className="rounded-full bg-[#EDF7ED] px-2 py-0.5 text-[11px] font-bold text-[#2E8B31]">
                                       Free Ship

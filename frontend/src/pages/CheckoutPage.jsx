@@ -154,7 +154,14 @@ export default function CheckoutPage() {
 
   const startPolling = (target) => {
     stopPolling();
+    let attempts = 0;
+    const MAX_ATTEMPTS = 120; // 6 minutes max (120 × 3s) so abandoned tabs never poll forever
     pollTimerRef.current = window.setInterval(() => {
+      attempts += 1;
+      if (attempts > MAX_ATTEMPTS) {
+        stopPolling();
+        return;
+      }
       checkStatusOnce(target);
     }, 3000);
   };

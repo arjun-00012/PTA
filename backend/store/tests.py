@@ -587,6 +587,14 @@ class StoreAPITests(TestCase):
             free_shipping=True,
             is_active=True,
         )
+        # Only staff admins may order test-product-1rs
+        adm_tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        ).json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {adm_tok}")
+
         # Only free-shipping ₹1 item -> shipping ₹0, total ₹1
         r1 = self.client.post(
             "/api/payments/create-order/",
@@ -742,3 +750,70 @@ class StoreAPITests(TestCase):
         self.assertEqual(adm.status_code, 200)
         for key in ("stats", "categories", "products", "orders"):
             self.assertIn(key, adm.json())
+
+    def test_test_product_1rs_visible_and_buyable_only_for_admin(self):
+        tp = Product.objects.create(
+            category=self.cat_pickles,
+            name="Test Product (₹1)",
+            slug="test-product-1rs",
+            price=Decimal("1.00"),
+            weight="10g",
+            stock=50,
+            free_shipping=True,
+            is_active=True,
+        )
+        # 1) Guest / anonymous: hidden from bootstrap, products, detail, and blocked on checkout
+        self.assertFalse(any(p["slug"] == "test-product-1rs" for p in self.client.get("/api/bootstrap/").json()["products"]))
+        self.assertFalse(any(p["slug"] == "test-product-1rs" for p in self.client.get("/api/products/").json()))
+        self.assertEqual(self.client.get("/api/products/by-slug/test-product-1rs/").status_code, 404)
+        guest_buy = self.client.post(
+            "/api/payments/create-order/",
+            {
+                "customer_name": "Guest",
+                "customer_email": "guest@example.com",
+                "customer_phone": "+919747196573",
+                "address_line1": "Road",
+                "city": "Calicut",
+                "state": "Kerala",
+                "pincode": "673001",
+                "items": [{"product_id": tp.id, "quantity": 1}],
+            },
+            format="json",
+        )
+        self.assertEqual(guest_buy.status_code, 403)
+
+        # 2) Regular customer: still hidden and blocked on checkout
+        cust_tok = self.client.post(
+            "/api/auth/register/",
+            {"username": "normalbuyer", "email": "normal@example.com", "password": "SafePassword123!"},
+            format="json",
+        ).json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {cust_tok}")
+        self.assertFalse(any(p["slug"] == "test-product-1rs" for p in self.client.get("/api/products/").json()))
+        self.assertFalse(any(p["slug"] == "test-product-1rs" for p in self.client.get("/api/bootstrap/").json()["products"]))
+        cust_buy = self.client.post(
+            "/api/payments/create-order/",
+            {
+                "customer_name": "Normal",
+                "customer_email": "normal@example.com",
+                "customer_phone": "+919747196573",
+                "address_line1": "Road",
+                "city": "Calicut",
+                "state": "Kerala",
+                "pincode": "673001",
+                "items": [{"product_id": tp.id, "quantity": 1}],
+            },
+            format="json",
+        )
+        self.assertEqual(cust_buy.status_code, 403)
+
+        # 3) Admin: visible in bootstrap, products, and detail!
+        adm_tok = self.client.post(
+            "/api/auth/token/",
+            {"username": "testadmin", "password": "StrongTestPassword123!"},
+            format="json",
+        ).json()["access"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {adm_tok}")
+        self.assertTrue(any(p["slug"] == "test-product-1rs" for p in self.client.get("/api/bootstrap/").json()["products"]))
+        self.assertTrue(any(p["slug"] == "test-product-1rs" for p in self.client.get("/api/products/").json()))
+        self.assertEqual(self.client.get("/api/products/by-slug/test-product-1rs/").status_code, 200)

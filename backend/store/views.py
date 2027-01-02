@@ -189,30 +189,51 @@ def _compute_admin_stats():
     }
 
 
+TEST_PRODUCT_SLUGS = ("test-product-1rs",)
+
+
+def _is_staff_user(user) -> bool:
+    return bool(user and user.is_authenticated and user.is_staff)
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def public_bootstrap(request):
-    """Return active categories + full active catalog in ONE cached round-trip."""
-    cache_key = f"pta:bootstrap:{request.get_host()}"
-    cached = cache.get(cache_key)
-    if cached is not None:
-        resp = Response(cached)
-        resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
-        return resp
+    """Return active categories + full active catalog in ONE cached round-trip.
+    Admin-only test products (e.g. test-product-1rs) are excluded for public visitors
+    and returned ONLY to authenticated staff admins (never cached publicly).
+    """
+    is_staff = _is_staff_user(request.user)
+    if not is_staff:
+        cache_key = f"pta:bootstrap:{request.get_host()}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            resp = Response(cached)
+            resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+            return resp
+
+    cat_filter = Q(products__is_active=True)
+    prod_qs = Product.objects.filter(is_active=True)
+    if not is_staff:
+        cat_filter &= ~Q(products__slug__in=TEST_PRODUCT_SLUGS)
+        prod_qs = prod_qs.exclude(slug__in=TEST_PRODUCT_SLUGS)
 
     categories = Category.objects.filter(is_active=True).annotate(
-        active_product_count=Count("products", filter=Q(products__is_active=True))
+        active_product_count=Count("products", filter=cat_filter)
     ).order_by("display_order", "name")
-    products = Product.objects.filter(is_active=True).select_related("category").prefetch_related(
+    products = prod_qs.select_related("category").prefetch_related(
         "variants", "combo_items__included_product"
     )
     payload = {
         "categories": CategorySerializer(categories, many=True, context={"request": request}).data,
         "products": ProductSerializer(products, many=True, context={"request": request}).data,
     }
-    cache.set(cache_key, payload, timeout=180)
     resp = Response(payload)
-    resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
+    if is_staff:
+        resp["Cache-Control"] = "no-store, private"
+    else:
+        cache.set(f"pta:bootstrap:{request.get_host()}", payload, timeout=180)
+        resp["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     return resp
 
 
@@ -252,22 +273,25 @@ class CategoryViewSet(viewsets.ModelViewSet):
     ordering_fields = ["display_order", "name", "created_at"]
 
     def get_queryset(self):
+        is_staff = _is_staff_user(self.request.user)
+        count_filter = Q(products__is_active=True)
+        if not is_staff:
+            count_filter &= ~Q(products__slug__in=TEST_PRODUCT_SLUGS)
         qs = Category.objects.annotate(
-            active_product_count=Count("products", filter=Q(products__is_active=True))
+            active_product_count=Count("products", filter=count_filter)
         ).order_by("display_order", "name")
         include_inactive = self.request.query_params.get("include_inactive") == "true"
-        is_staff = bool(
-            self.request.user and self.request.user.is_authenticated and self.request.user.is_staff
-        )
         if not (include_inactive and is_staff) and self.action == "list":
             qs = qs.filter(is_active=True)
         return qs
 
     def list(self, request, *args, **kwargs):
-        is_staff = bool(request.user and request.user.is_authenticated and request.user.is_staff)
+        is_staff = _is_staff_user(request.user)
         include_inactive = request.query_params.get("include_inactive") == "true"
-        if is_staff and include_inactive:
-            return super().list(request, *args, **kwargs)
+        if is_staff:
+            resp = super().list(request, *args, **kwargs)
+            resp["Cache-Control"] = "no-store, private"
+            return resp
         cache_key = f"pta:cats:{request.get_full_path()}"
         cached = cache.get(cache_key)
         if cached is not None:
@@ -309,12 +333,12 @@ class ProductViewSet(viewsets.ModelViewSet):
             "variants", "combo_items__included_product"
         )
         params = self.request.query_params
-        is_staff = bool(
-            self.request.user and self.request.user.is_authenticated and self.request.user.is_staff
-        )
+        is_staff = _is_staff_user(self.request.user)
         include_inactive = params.get("include_inactive") == "true"
-        if not (include_inactive and is_staff) and self.action in ("list", "by_slug"):
+        if not (include_inactive and is_staff) and self.action in ("list", "by_slug", "retrieve"):
             qs = qs.filter(is_active=True)
+        if not is_staff:
+            qs = qs.exclude(slug__in=TEST_PRODUCT_SLUGS)
 
         category_param = params.get("category")
         if category_param:
@@ -340,10 +364,11 @@ class ProductViewSet(viewsets.ModelViewSet):
         return qs
 
     def list(self, request, *args, **kwargs):
-        is_staff = bool(request.user and request.user.is_authenticated and request.user.is_staff)
-        include_inactive = request.query_params.get("include_inactive") == "true"
-        if is_staff and include_inactive:
-            return super().list(request, *args, **kwargs)
+        is_staff = _is_staff_user(request.user)
+        if is_staff:
+            resp = super().list(request, *args, **kwargs)
+            resp["Cache-Control"] = "no-store, private"
+            return resp
         cache_key = f"pta:prods:{request.get_full_path()}"
         cached = cache.get(cache_key)
         if cached is not None:
@@ -418,6 +443,11 @@ def create_razorpay_order(request):
             product = get_object_or_404(
                 Product, pk=entry["product_id"], is_active=True
             )
+            if product.slug in TEST_PRODUCT_SLUGS and not _is_staff_user(request.user):
+                return Response(
+                    {"detail": "This test product is restricted to administrators only."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
             variant = None
             unit_price = product.price
             weight = product.weight

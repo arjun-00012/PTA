@@ -173,7 +173,11 @@ function writePersistedCatalog(key, data) {
 
 export function getCachedCatalogSync(path) {
   const hit = readPersistedCatalog(path);
-  return hit ? hit.data : null;
+  if (!hit) return null;
+  if (Array.isArray(hit.data) && path.includes('/products/')) {
+    return hit.data.filter((p) => p?.slug !== 'test-product-1rs');
+  }
+  return hit.data;
 }
 
 export function clearCatalogCache() {
@@ -301,36 +305,44 @@ let activeBootstrapPromise = null;
 
 export const api = {
   // Public catalog (single-request bootstrap hydrates Home + Products instantly)
+  // Sends JWT when logged in so Admins can view & buy admin-only test products without leaking them to public cache
   getBootstrap: () => {
-    if (activeBootstrapPromise) return activeBootstrapPromise;
-    activeBootstrapPromise = apiRequest('/api/bootstrap/')
-      .then((data) => {
-        const cats = Array.isArray(data?.categories) ? data.categories : [];
-        const prods = Array.isArray(data?.products) ? data.products : [];
-        const best = prods.filter((p) => p.is_best_seller);
+    const hasToken = Boolean(getAccessToken());
+    if (!hasToken && activeBootstrapPromise) return activeBootstrapPromise;
+    const req = apiRequest('/api/bootstrap/', { auth: hasToken }).then((data) => {
+      const cats = Array.isArray(data?.categories) ? data.categories : [];
+      const prods = Array.isArray(data?.products) ? data.products : [];
+      const best = prods.filter((p) => p.is_best_seller);
+      const hasAdminOnly = prods.some((p) => p.slug === 'test-product-1rs');
+      if (!hasToken && !hasAdminOnly) {
         writePersistedCatalog('/api/categories/', cats);
         writePersistedCatalog('/api/products/', prods);
         writePersistedCatalog('/api/products/?ordering=-is_best_seller%2Cname', prods);
         writePersistedCatalog('/api/products/?best_seller=true', best);
-        return { categories: cats, products: prods, bestSellers: best };
-      })
-      .finally(() => {
-        // Keep promise briefly so StrictMode double-mounts reuse the same response
+      }
+      return { categories: cats, products: prods, bestSellers: best };
+    });
+    if (!hasToken) {
+      activeBootstrapPromise = req.finally(() => {
         window.setTimeout(() => {
           activeBootstrapPromise = null;
         }, 5000);
       });
-    return activeBootstrapPromise;
+      return activeBootstrapPromise;
+    }
+    return req;
   },
   getCategories: (params = '', opts = {}) => {
     const path = `/api/categories/${params ? `?${params}` : ''}`;
-    const bypass = params.includes('include_inactive=true');
-    return cachedCatalogGet(path, () => apiRequest(path), bypass, opts);
+    const hasToken = Boolean(getAccessToken());
+    const bypass = params.includes('include_inactive=true') || hasToken;
+    return cachedCatalogGet(path, () => apiRequest(path, { auth: hasToken }), bypass, opts);
   },
   getProducts: (params = '', opts = {}) => {
     const path = `/api/products/${params ? `?${params}` : ''}`;
-    const bypass = params.includes('include_inactive=true');
-    return cachedCatalogGet(path, () => apiRequest(path), bypass, opts);
+    const hasToken = Boolean(getAccessToken());
+    const bypass = params.includes('include_inactive=true') || hasToken;
+    return cachedCatalogGet(path, () => apiRequest(path, { auth: hasToken }), bypass, opts);
   },
   getProductBySlug: (slug) => apiRequest(`/api/products/by-slug/${slug}/`),
 
